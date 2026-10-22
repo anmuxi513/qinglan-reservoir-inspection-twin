@@ -55,13 +55,34 @@ const expr = "localStorage.setItem('hc_token', " + JSON.stringify(token) + "); l
 await send('Runtime.evaluate', { expression: expr, returnByValue: true });
 await send('Runtime.evaluate', { expression: "localStorage.setItem('hydro-theme','light'); document.documentElement.classList.remove('dark');", returnByValue: true });
 for (const page of PAGES) {
-  let route = page === 'inspection-detail' ? 'inspection' : page === 'cesium-globe' ? 'cesium' : page === 'ai-service-demo' ? 'ai-service' : page === 'dji-bridge-demo' ? 'dji-bridge' : page === 'dashboard-cesium' || page === 'dashboard-vr' || page === 'dashboard-admin' || page === 'dashboard-layers' || page === 'dashboard-scan' ? 'dashboard' : page === 'inspection-dark' || page === 'inspection-settings' || page === 'inspection-profile' || page === 'inspection-collapsed' || page === 'inspection-create' || page === 'inspection-settings-dark' ? 'inspection' : page;
+  let route = page === 'inspection-detail' ? 'inspection' : page === 'cesium-globe' ? 'cesium' : page === 'ai-service-demo' ? 'ai-service' : page === 'dji-bridge-demo' ? 'dji-bridge' : page === 'dashboard-cesium' || page === 'dashboard-vr' || page === 'dashboard-admin' || page === 'dashboard-layers' || page === 'dashboard-scan' || page === 'dashboard-date' || page === 'dashboard-range' ? 'dashboard' : page === 'inspection-dark' || page === 'inspection-settings' || page === 'inspection-profile' || page === 'inspection-collapsed' || page === 'inspection-create' || page === 'inspection-settings-dark' ? 'inspection' : page;
   route = route.replace(/-expert$/, '');
   const url = 'http://127.0.0.1:5173/' + route;
   await send('Page.navigate', { url });
   await sleep(page === 'twin' ? 5000 : page.startsWith('cesium') ? 9000 : page === 'vr' ? 5000 : 3500);
   if (page !== 'inspection-dark') {
     await send('Runtime.evaluate', { expression: "localStorage.setItem('hydro-theme','light'); document.documentElement.classList.remove('dark');", returnByValue: true });
+  }
+  if (page === 'dashboard-range') {
+    let cr = await send('Runtime.evaluate', { expression: "(() => { const b=document.querySelector('.cp-time .el-date-editor'); if(!b) return 'no-btn'; b.click(); return 'opened'; })()", returnByValue: true });
+    await sleep(500);
+    cr = await send('Runtime.evaluate', { expression: "(() => { const cells=[...document.querySelectorAll('.cp-date-popper .el-date-table td.available')].filter(td=>!td.classList.contains('prev-month')&&!td.classList.contains('next-month')); const a=cells.find(td=>td.textContent.trim()==='18'); if(!a) return 'no-start'; a.click(); return 'start'; })()", returnByValue: true });
+    console.log('range start:', cr.result.value);
+    await sleep(700);
+    cr = await send('Runtime.evaluate', { expression: "(() => { const cells=[...document.querySelectorAll('.cp-date-popper .el-date-table td.available')].filter(td=>!td.classList.contains('prev-month')&&!td.classList.contains('next-month')); const b=cells.find(td=>td.textContent.trim()==='20'); if(!b) return 'no-end'; b.click(); return 'end'; })()", returnByValue: true });
+    console.log('range end:', cr.result.value);
+    await sleep(500);
+    cr = await send('Runtime.evaluate', { expression: "(() => { const b=document.querySelector('.cp-time-btn'); if(!b) return 'no-query'; b.click(); return 'queried'; })()", returnByValue: true });
+    console.log('range query:', cr.result.value);
+    await sleep(300);
+    const vr = await send('Runtime.evaluate', { expression: "(() => { const xs=[...document.querySelectorAll('.cp-time .el-range-input')].map(i=>i.value); return JSON.stringify(xs); })()", returnByValue: true });
+    console.log('range values:', vr.result.value);
+    await sleep(1500);
+  }
+  if (page === 'dashboard-date') {
+    const cr = await send('Runtime.evaluate', { expression: "(() => { const b=document.querySelector('.cp-time .el-date-editor'); if(!b) return 'no-btn'; b.click(); return 'clicked'; })()", returnByValue: true });
+    console.log('date open:', cr.result.value);
+    await sleep(800);
   }
   if (page === 'dashboard-scan') {
     const cr = await send('Runtime.evaluate', { expression: "(() => { const b=[...document.querySelectorAll('.cp-scene-actions button')].find(x=>x.textContent.includes('扫描巡检')); if(!b) return 'no-btn'; b.click(); return 'clicked'; })()", returnByValue: true });

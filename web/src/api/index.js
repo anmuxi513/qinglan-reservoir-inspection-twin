@@ -57,9 +57,9 @@ export function logout() {
 }
 
 /* ---------------- 大屏 ---------------- */
-export function fetchDashboardOverview() {
+export function fetchDashboardOverview(params = {}) {
   return withFallback(
-    () => client.get('/dashboard/overview'),
+    () => client.get('/dashboard/overview', { params }),
     () => mock.dashboardOverview()
   )
 }

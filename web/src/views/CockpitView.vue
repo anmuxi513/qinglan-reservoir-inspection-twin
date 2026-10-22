@@ -15,7 +15,7 @@
       <div class="cp-map-vignette"></div>
     </div>
 
-    <!-- 顶部：居中标题 + 右上后台入口 -->
+    <!-- 头部：居中标题 + 右上后台入口 -->
     <header class="cp-head">
       <div class="cp-title">
         <span class="cp-title-rule"></span>
@@ -25,121 +25,221 @@
       <button class="cp-admin" type="button" @click="go('/inspection')">后台管理 <span>↗</span></button>
     </header>
 
-    <!-- 左侧总览 -->
-    <aside class="cp-rail cp-left" aria-label="工程运行总览">
-      <section class="cp-panel">
-        <div class="cp-panel-head"><div><h2>工程运行</h2><span>水雨情 · 实时监测</span></div><i class="cp-live"><b></b>实时</i></div>
-        <div class="cp-kpis">
-          <div v-for="card in kpiCards" :key="card.label" class="cp-kpi">
-            <b>{{ card.value }}<small>{{ card.unit }}</small></b>
-            <span>{{ card.label }}</span>
-            <em>{{ card.note }}</em>
+    <!-- 头部下方：时间范围查询 -->
+    <div class="cp-time" role="search" aria-label="时间范围查询">
+      <span class="cp-time-label">数据周期</span>
+      <el-date-picker
+        v-model="dateRange"
+        type="daterange"
+        value-format="YYYY-MM-DD"
+        range-separator="至"
+        start-placeholder="开始日期"
+        end-placeholder="结束日期"
+        popper-class="cp-date-popper"
+        :clearable="true"
+        @change="onRangeChange"
+      />
+      <button class="cp-time-btn" type="button" @click="applyRange">查询</button>
+    </div>
+
+    <!-- 左侧：工程 / 巡查 / 病害分布 -->
+    <aside class="cp-rail cp-left" aria-label="工程运行与巡检总览">
+      <section class="cp-panel cp-operation">
+        <div class="cp-card-head">
+          <h2>工程运行</h2>
+          <div class="cp-card-actions">
+            <div class="cp-card-tabs">
+              <button type="button" :class="{ active: cardTabs.operation === 'hydro' }" @click="cardTabs.operation = 'hydro'">水雨情</button>
+              <button type="button" :class="{ active: cardTabs.operation === 'project' }" @click="cardTabs.operation = 'project'">工情</button>
+            </div>
+            <button class="cp-card-detail" type="button" @click="go('/monitor')">详情</button>
           </div>
+        </div>
+        <div v-if="cardTabs.operation === 'hydro'" class="cp-operation-grid">
+          <div v-for="item in operationKpis" :key="item.label" class="cp-operation-item">
+            <b>{{ item.value }}<small>{{ item.unit }}</small></b>
+            <span>{{ item.label }}</span>
+            <em>{{ item.note }}</em>
+          </div>
+        </div>
+        <div v-else class="cp-operation-grid">
+          <div v-for="item in projectSpecs" :key="item.label" class="cp-operation-item">
+            <b>{{ item.value }}<small>{{ item.unit }}</small></b>
+            <span>{{ item.label }}</span>
+            <em>{{ item.note }}</em>
+          </div>
+        </div>
+        <div class="cp-card-foot">
+          <span>设备在线 {{ overview.onlineRate || 0 }}%</span><i class="cp-foot-dot"></i><span>监测正常</span>
         </div>
       </section>
 
       <section class="cp-panel cp-patrol">
-        <div class="cp-panel-head"><div><h2>巡查任务</h2><span>本月计划执行</span></div><button type="button" @click="go('/inspection')">查看 →</button></div>
-        <div class="cp-progress"><b>{{ patrolPercent }}<small>%</small></b><span>已完成 {{ doneTasks }} / {{ stats.taskTotal }} 项</span></div>
-        <div class="cp-track"><i :style="{ width: patrolPercent + '%' }"></i></div>
-        <div class="cp-tasks">
-          <button v-for="(task, index) in tasks.slice(0, 3)" :key="task.id" type="button" @click="go('/inspection')">
-            <i>{{ String(index + 1).padStart(2, '0') }}</i><span>{{ task.name }}</span><em>{{ task.progress }}%</em>
-          </button>
-          <div v-if="!tasks.length" class="cp-empty">暂无巡查任务</div>
+        <div class="cp-card-head">
+          <h2>巡查任务</h2>
+          <div class="cp-card-actions">
+            <div class="cp-card-tabs">
+              <button type="button" :class="{ active: cardTabs.patrol === 'tasks' }" @click="cardTabs.patrol = 'tasks'">任务</button>
+              <button type="button" :class="{ active: cardTabs.patrol === 'progress' }" @click="cardTabs.patrol = 'progress'">进度</button>
+            </div>
+            <button class="cp-card-detail" type="button" @click="go('/inspection')">详情</button>
+          </div>
         </div>
+        <div v-if="cardTabs.patrol === 'tasks'" class="cp-task-list">
+          <button v-for="(task, index) in rangeTasks.slice(0, 3)" :key="task.id" type="button" class="cp-task-row" @click="go('/inspection')">
+            <i>{{ String(index + 1).padStart(2, '0') }}</i>
+            <span>{{ task.name }}</span>
+            <em>{{ task.progress || 0 }}%</em>
+            <b :class="'st-' + (task.status || '').toLowerCase()">{{ taskStatusText(task.status) }}</b>
+          </button>
+          <div v-if="!rangeTasks.length" class="cp-empty">当前范围暂无任务</div>
+        </div>
+        <div v-else class="cp-progress-wrap">
+          <div class="cp-progress-big"><b>{{ patrolPercent }}<small>%</small></b><span>已完成 {{ doneTasks }} / {{ rangeTasks.length }} 项</span></div>
+          <div class="cp-track"><i :style="{ width: patrolPercent + '%' }"></i></div>
+          <div class="cp-task-stats">
+            <div v-for="item in taskStatusStats" :key="item.label"><b>{{ item.value }}</b><span>{{ item.label }}</span></div>
+          </div>
+        </div>
+        <div class="cp-card-foot"><span>计划 {{ rangeTasks.length }} 项</span><i class="cp-foot-dot"></i><span>完成 {{ doneTasks }} 项</span></div>
       </section>
 
       <section class="cp-panel cp-parts">
-        <div class="cp-panel-head"><div><h2>病害分布</h2><span>按工程部位统计</span></div><i class="cp-count">{{ partRank.length }} 个部位</i></div>
-        <div class="cp-part-list">
+        <div class="cp-card-head">
+          <h2>病害分布</h2>
+          <div class="cp-card-actions">
+            <div class="cp-card-tabs">
+              <button type="button" :class="{ active: cardTabs.parts === 'part' }" @click="cardTabs.parts = 'part'">部位</button>
+              <button type="button" :class="{ active: cardTabs.parts === 'level' }" @click="cardTabs.parts = 'level'">等级</button>
+            </div>
+            <button class="cp-card-detail" type="button" @click="go('/defects')">详情</button>
+          </div>
+        </div>
+        <div v-if="cardTabs.parts === 'part'" class="cp-part-list">
           <div v-for="(item, index) in partRank" :key="item.name" class="cp-part">
             <i>{{ String(index + 1).padStart(2, '0') }}</i><span>{{ item.name }}</span>
             <div class="cp-part-bar"><b :style="{ width: item.pct + '%' }"></b></div><em>{{ item.value }}</em>
           </div>
-          <div v-if="!partRank.length" class="cp-empty">暂无病害点位</div>
+          <div v-if="!partRank.length" class="cp-empty">当前范围暂无病害</div>
         </div>
-      </section>
-    </aside>
-
-    <!-- 右侧总览 -->
-    <aside class="cp-rail cp-right" aria-label="病害与告警总览">
-      <section class="cp-panel cp-disease">
-        <div class="cp-panel-head"><div><h2>病害统计</h2><span>当前处置状态</span></div><button type="button" @click="go('/defects')">查看 →</button></div>
-        <div class="cp-disease-total"><b>{{ String(stats.defectTotal || 0).padStart(2, '0') }}</b><span>处<br><small>累计病害</small></span></div>
-        <div class="cp-disease-metrics">
-          <div><b>{{ stats.pendingReview || 0 }}</b><span>待复核</span></div>
-          <div><b>{{ stats.closedRate || 0 }}<small>%</small></b><span>闭环率</span></div>
-          <div><b>{{ stats.alarmUnread || 0 }}</b><span>未读告警</span></div>
-        </div>
-      </section>
-
-      <section class="cp-panel cp-risk">
-        <div class="cp-panel-head"><div><h2>风险分级</h2><span>按病害等级构成</span></div><i class="cp-count">共 {{ levelTotal }} 处</i></div>
-        <div class="cp-levels">
+        <div v-else class="cp-levels">
           <div v-for="lv in levelStats" :key="lv.level" class="cp-level">
             <i>{{ lv.level }}</i><div class="cp-level-track"><b :class="'lv' + lv.level" :style="{ width: lv.pct + '%' }"></b></div><em>{{ String(lv.value).padStart(2, '0') }}</em>
           </div>
+          <div class="cp-level-legend"><span>Ⅰ 轻微</span><span>Ⅱ 一般</span><span>Ⅲ 较重</span><span>Ⅳ 严重</span></div>
         </div>
-        <div class="cp-level-legend"><span>Ⅰ 轻微</span><span>Ⅱ 一般</span><span>Ⅲ 较重</span><span>Ⅳ 严重</span></div>
+        <div class="cp-card-foot"><span>共 {{ levelTotal }} 处</span><i class="cp-foot-dot"></i><span>{{ partRank.length }} 个部位</span></div>
+      </section>
+    </aside>
+
+    <!-- 右侧：病害统计 / 风险 / 告警 -->
+    <aside class="cp-rail cp-right" aria-label="病害风险与监测告警">
+      <section class="cp-panel cp-disease">
+        <div class="cp-card-head">
+          <h2>病害统计</h2>
+          <div class="cp-card-actions">
+            <div class="cp-card-tabs">
+              <button type="button" :class="{ active: cardTabs.disease === 'status' }" @click="cardTabs.disease = 'status'">状态</button>
+              <button type="button" :class="{ active: cardTabs.disease === 'category' }" @click="cardTabs.disease = 'category'">类别</button>
+            </div>
+            <button class="cp-card-detail" type="button" @click="go('/defects')">详情</button>
+          </div>
+        </div>
+        <template v-if="cardTabs.disease === 'status'">
+          <div class="cp-disease-total"><b>{{ String(stats.defectTotal || 0).padStart(2, '0') }}</b><span>处<br><small>累计病害</small></span></div>
+          <div class="cp-disease-metrics">
+            <div v-for="item in defectStatusStats" :key="item.label"><b>{{ item.value }}</b><span>{{ item.label }}</span></div>
+          </div>
+        </template>
+        <div v-else class="cp-category-list">
+          <div v-for="item in categoryStats" :key="item.name" class="cp-category-row">
+            <span>{{ item.name }}</span><div class="cp-category-bar"><b :style="{ width: item.pct + '%' }"></b></div><em>{{ item.value }}</em>
+          </div>
+          <div v-if="!categoryStats.length" class="cp-empty">当前范围暂无病害</div>
+        </div>
+        <div class="cp-card-foot"><span>闭环率 {{ stats.closedRate || 0 }}%</span><i class="cp-foot-dot"></i><span>待复核 {{ stats.pendingReview || 0 }} 处</span></div>
+      </section>
+
+      <section class="cp-panel cp-risk">
+        <div class="cp-card-head">
+          <h2>风险分级</h2>
+          <div class="cp-card-actions">
+            <div class="cp-card-tabs">
+              <button type="button" :class="{ active: cardTabs.risk === 'level' }" @click="cardTabs.risk = 'level'">等级</button>
+              <button type="button" :class="{ active: cardTabs.risk === 'part' }" @click="cardTabs.risk = 'part'">部位</button>
+            </div>
+            <button class="cp-card-detail" type="button" @click="go('/defects')">详情</button>
+          </div>
+        </div>
+        <template v-if="cardTabs.risk === 'level'">
+          <div class="cp-levels">
+            <div v-for="lv in levelStats" :key="lv.level" class="cp-level">
+              <i>{{ lv.level }}</i><div class="cp-level-track"><b :class="'lv' + lv.level" :style="{ width: lv.pct + '%' }"></b></div><em>{{ String(lv.value).padStart(2, '0') }}</em>
+            </div>
+            <div class="cp-level-legend"><span>Ⅰ 轻微</span><span>Ⅱ 一般</span><span>Ⅲ 较重</span><span>Ⅳ 严重</span></div>
+          </div>
+        </template>
+        <div v-else class="cp-risk-list">
+          <div v-for="(item, index) in riskParts" :key="item.name" class="cp-risk-row">
+            <i>{{ String(index + 1).padStart(2, '0') }}</i><span>{{ item.name }}</span><div class="cp-risk-bar"><b :style="{ width: item.pct + '%' }"></b></div><em>{{ item.score }}</em>
+          </div>
+          <div v-if="!riskParts.length" class="cp-empty">当前范围暂无风险数据</div>
+        </div>
+        <div class="cp-card-foot"><span>最高风险 {{ highestRiskLevel }}</span><i class="cp-foot-dot"></i><span>风险点 {{ levelTotal }} 处</span></div>
       </section>
 
       <section class="cp-panel cp-alerts">
-        <div class="cp-panel-head"><div><h2>监测告警</h2><span>未处理与已确认</span></div><button type="button" @click="go('/monitor')">全部 →</button></div>
-        <div class="cp-alert-list">
-          <button v-for="alarm in alarms.slice(0, 3)" :key="alarm.id" type="button" class="cp-alert" @click="go('/monitor')">
+        <div class="cp-card-head">
+          <h2>监测告警</h2>
+          <div class="cp-card-actions">
+            <div class="cp-card-tabs">
+              <button type="button" :class="{ active: cardTabs.alarm === 'list' }" @click="cardTabs.alarm = 'list'">告警</button>
+              <button type="button" :class="{ active: cardTabs.alarm === 'status' }" @click="cardTabs.alarm = 'status'">状态</button>
+            </div>
+            <button class="cp-card-detail" type="button" @click="go('/monitor')">详情</button>
+          </div>
+        </div>
+        <div v-if="cardTabs.alarm === 'list'" class="cp-alert-list">
+          <button v-for="alarm in rangeAlarms.slice(0, 3)" :key="alarm.id" type="button" class="cp-alert" @click="go('/monitor')">
             <i :class="alarm.level">{{ levelText(alarm.level) }}</i>
             <span><b>{{ alarm.title }}</b><small>{{ alarm.time }}</small></span>
             <em :class="{ unread: alarm.status !== 'ACKED' }"></em>
           </button>
-          <div v-if="!alarms.length" class="cp-empty">暂无实时告警</div>
+          <div v-if="!rangeAlarms.length" class="cp-empty">当前范围暂无告警</div>
         </div>
+        <div v-else class="cp-alarm-stats">
+          <div class="cp-alarm-summary"><b>{{ alarmStatusStats.active }}</b><span>未处理</span><b>{{ alarmStatusStats.acked }}</b><span>已确认</span></div>
+          <div class="cp-alarm-bars">
+            <div v-for="item in alarmLevelStats" :key="item.label"><span>{{ item.label }}</span><div class="cp-alarm-bar"><b :style="{ width: item.pct + '%' }"></b></div><em>{{ item.value }}</em></div>
+          </div>
+        </div>
+        <div class="cp-card-foot"><span>未处理 {{ alarmStatusStats.active }}</span><i class="cp-foot-dot"></i><span>已确认 {{ alarmStatusStats.acked }}</span></div>
       </section>
     </aside>
 
-    <!-- 底部：图例 / 三模式切换 / 地图控制 -->
-    <div class="cp-bottom">
-      <div class="cp-legend">
-        <span class="cp-legend-title">病害等级</span>
-        <span class="cp-legend-item"><i class="lv1"></i>Ⅰ</span>
-        <span class="cp-legend-item"><i class="lv2"></i>Ⅱ</span>
-        <span class="cp-legend-item"><i class="lv3"></i>Ⅲ</span>
-        <span class="cp-legend-item"><i class="lv4"></i>Ⅳ</span>
-        <span class="cp-legend-sep"></span>
-        <span class="cp-legend-item"><i class="dot-jade"></i>在线</span>
-      </div>
-
-      <div class="cp-mode" role="tablist" aria-label="场景切换">
-        <button v-for="stage in stages" :key="stage.key" type="button" role="tab" :aria-selected="activeStage === stage.key" :class="{ active: activeStage === stage.key }" @click="switchStage(stage.key)">{{ stage.label }}</button>
-      </div>
-
-      <div class="cp-tools">
-        <button v-if="activeStage === 'twin'" type="button" class="cp-tool" title="图层控制" @click="layerPanel = !layerPanel"><el-icon><Grid /></el-icon><span>图层</span></button>
-        <button type="button" class="cp-tool" title="复位视角" @click="resetMap"><el-icon><Refresh /></el-icon><span>复位</span></button>
-        <button type="button" class="cp-tool" title="全屏" @click="toggleFullscreen"><el-icon><FullScreen /></el-icon><span>{{ isFullscreen ? '退出' : '全屏' }}</span></button>
-      </div>
+    <!-- 底部：图例贴左卡片右侧，模式居中，控件贴右卡片左侧 -->
+    <div class="cp-legend">
+      <span class="cp-legend-title">病害等级</span>
+      <span class="cp-legend-item"><i class="lv1"></i>Ⅰ</span>
+      <span class="cp-legend-item"><i class="lv2"></i>Ⅱ</span>
+      <span class="cp-legend-item"><i class="lv3"></i>Ⅲ</span>
+      <span class="cp-legend-item"><i class="lv4"></i>Ⅳ</span>
+      <span class="cp-legend-sep"></span>
+      <span class="cp-legend-item"><i class="dot-jade"></i>在线</span>
     </div>
 
-    <section class="cp-scene" :class="['is-' + activeStage, { collapsed: !sceneOpen }]" aria-label="数字孪生场景控制">
-      <div class="cp-scene-head">
-        <div class="cp-scene-title">
-          <i class="cp-scene-dot"></i>
-          <span>数字孪生场景</span>
-          <em>{{ activeStageMeta.label }}</em>
-        </div>
-        <button type="button" class="cp-scene-toggle" @click="sceneOpen = !sceneOpen">{{ sceneOpen ? '收起' : '展开' }} <span>{{ sceneOpen ? '⌄' : '⌃' }}</span></button>
-      </div>
-      <div v-if="sceneOpen" class="cp-scene-body">
-        <div class="cp-scene-props">
-          <div v-for="item in sceneProps" :key="item.label"><b>{{ item.value }}</b><span>{{ item.label }}</span></div>
-        </div>
-        <div class="cp-scene-actions">
-          <button v-for="action in sceneActions" :key="action.key" type="button" :class="{ active: action.active }" @click="runSceneAction(action.key)">
-            <el-icon><component :is="action.icon" /></el-icon><span>{{ action.label }}</span>
-          </button>
-        </div>
-      </div>
-    </section>
+    <div class="cp-mode" role="tablist" aria-label="场景切换">
+      <button v-for="stage in stages" :key="stage.key" type="button" role="tab" :aria-selected="activeStage === stage.key" :class="{ active: activeStage === stage.key }" @click="switchStage(stage.key)">{{ stage.label }}</button>
+    </div>
+
+    <div class="cp-controls" role="toolbar" aria-label="场景与地图控制">
+      <button v-for="action in sceneActions" :key="action.key" type="button" class="cp-control" :class="{ active: action.active }" :title="action.label" @click="runSceneAction(action.key)">
+        <el-icon><component :is="action.icon" /></el-icon>
+      </button>
+      <span class="cp-controls-sep"></span>
+      <button type="button" class="cp-control" title="复位场景" @click="resetMap"><el-icon><Refresh /></el-icon></button>
+      <button type="button" class="cp-control" title="全屏" @click="toggleFullscreen"><el-icon><FullScreen /></el-icon></button>
+    </div>
 
     <div v-if="layerPanel && activeStage === 'twin'" class="cp-layer-panel">
       <div class="cp-layer-title">图层控制</div>
@@ -155,7 +255,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Aim, FullScreen, Grid, Location, Picture, Position, Refresh, Sunny, SwitchButton, VideoPlay, View } from '@element-plus/icons-vue'
+import { FullScreen, Grid, Location, Picture, Position, Refresh, Sunny, SwitchButton, VideoPlay, View } from '@element-plus/icons-vue'
 import { fetchDashboardOverview, fetchTasks, fetchDefects, fetchAlarms } from '@/api'
 
 const router = useRouter()
@@ -165,7 +265,6 @@ const stageLoaded = ref(false)
 const isFullscreen = ref(false)
 const layerPanel = ref(false)
 const layers = reactive({ defect: true, landmark: true, monitor: true, water: true })
-const sceneOpen = ref(true)
 const scanning = ref(false)
 const thermal = ref(false)
 const cesiumDefects = ref(true)
@@ -173,6 +272,8 @@ const cesiumWater = ref(true)
 const autoRotate = ref(true)
 const stereo = ref(false)
 const vrScene = ref('坝顶')
+const dateRange = ref([])
+const cardTabs = reactive({ operation: 'hydro', patrol: 'tasks', parts: 'part', disease: 'status', risk: 'level', alarm: 'list' })
 const layerOptions = [
   { key: 'defect', label: '病害点位' },
   { key: 'landmark', label: '地标标记' },
@@ -201,70 +302,98 @@ const overview = ref({
 const stats = computed(() => overview.value.stats || {})
 const water = computed(() => overview.value.water || {})
 const project = computed(() => overview.value.project || {})
-const kpiCards = computed(() => [
+
+function dayOf(value) { return String(value || '').slice(0, 10) }
+function inRange(value) {
+  if (!dateRange.value || dateRange.value.length !== 2) return true
+  const day = dayOf(value)
+  return day >= dateRange.value[0] && day <= dateRange.value[1]
+}
+const rangeTasks = computed(() => tasks.value.filter((task) => inRange(task.planDate || task.createTime)))
+const rangeDefects = computed(() => defects.value.filter((defect) => inRange(defect.foundTime)))
+const rangeAlarms = computed(() => alarms.value.filter((alarm) => inRange(alarm.time)))
+const operationKpis = computed(() => [
   { label: '库水位', value: water.value.level ?? '—', unit: 'm', note: '汛限 ' + (project.value.normalLevel ?? 132.6) + ' m' },
   { label: '今日降雨', value: water.value.rainfall ?? '—', unit: 'mm', note: '近 24 小时' },
   { label: '入库流量', value: water.value.inflow ?? '—', unit: 'm³/s', note: '实时监测' },
-  { label: '病害总数', value: stats.value.defectTotal || 0, unit: '处', note: '累计台账' },
-  { label: '待复核', value: stats.value.pendingReview || 0, unit: '处', note: '需人工确认' },
-  { label: '设备在线率', value: overview.value.onlineRate || 0, unit: '%', note: '监测设备' }
+  { label: '出库流量', value: water.value.outflow ?? '—', unit: 'm³/s', note: '实时下泄' }
 ])
-const doneTasks = computed(() => tasks.value.filter((t) => t.status === 'DONE').length)
-const patrolPercent = computed(() => {
-  if (!tasks.value.length) return 0
-  return Math.round(tasks.value.reduce((sum, t) => sum + (t.progress || 0), 0) / tasks.value.length)
-})
-const partRank = computed(() => {
+const projectSpecs = computed(() => [
+  { label: '工程类型', value: project.value.type || '均质土坝', unit: '', note: project.value.name || '青岚水库' },
+  { label: '最大坝高', value: project.value.damHeight ?? 46.8, unit: 'm', note: '坝体高度' },
+  { label: '坝轴线长', value: project.value.damLength ?? 520, unit: 'm', note: '主坝长度' },
+  { label: '正常蓄水位', value: project.value.normalLevel ?? 132.6, unit: 'm', note: '设计水位' }
+])
+const taskStatusStats = computed(() => [
+  { label: '已完成', value: rangeTasks.value.filter((t) => t.status === 'DONE').length },
+  { label: '待复核', value: rangeTasks.value.filter((t) => t.status === 'REVIEWING').length },
+  { label: '待执行', value: rangeTasks.value.filter((t) => t.status === 'PENDING').length }
+])
+const defectStatusStats = computed(() => [
+  { label: '待复核', value: rangeDefects.value.filter((d) => d.status === 'PENDING_REVIEW').length },
+  { label: '待派单', value: rangeDefects.value.filter((d) => d.status === 'TODO').length },
+  { label: '处理中', value: rangeDefects.value.filter((d) => d.status === 'PROCESSING').length },
+  { label: '已闭环', value: rangeDefects.value.filter((d) => d.status === 'CLOSED').length }
+])
+const categoryStats = computed(() => {
   const map = {}
-  defects.value.forEach((d) => { const key = d.part || '其他'; map[key] = (map[key] || 0) + 1 })
+  rangeDefects.value.forEach((d) => { const key = d.categoryName || d.category || '其他'; map[key] = (map[key] || 0) + 1 })
   const list = Object.entries(map).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 5)
   const max = Math.max(1, ...list.map((i) => i.value))
   return list.map((i) => ({ ...i, pct: Math.round((i.value / max) * 100) }))
 })
-const levelTotal = computed(() => defects.value.length)
-const levelStats = computed(() => ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'].map((level) => {
-  const value = defects.value.filter((d) => d.level === level).length
-  return { level, value, pct: Math.round((value / Math.max(1, defects.value.length)) * 100) }
-}))
-
-const sceneProps = computed(() => {
-  if (activeStage.value === 'twin') {
-    return [
-      { label: '病害点位', value: defects.value.length || stats.value.defectTotal || 0 },
-      { label: '待复核', value: stats.value.pendingReview || 0 },
-      { label: '三维地标', value: 12 },
-      { label: '场景状态', value: scanning.value ? '扫描中' : thermal.value ? '热红外' : '常态' }
-    ]
-  }
-  if (activeStage.value === 'cesium') {
-    return [
-      { label: '瓦片状态', value: '3D Tiles' },
-      { label: '病害点位', value: defects.value.length || stats.value.defectTotal || 0 },
-      { label: '水面', value: cesiumWater.value ? '显示' : '隐藏' },
-      { label: '视角', value: '坝区' }
-    ]
-  }
-  return [
-    { label: '全景热点', value: defects.value.length || stats.value.defectTotal || 0 },
-    { label: '场景片段', value: 4 },
-    { label: '自动旋转', value: autoRotate.value ? '开启' : '关闭' },
-    { label: 'VR 分屏', value: stereo.value ? '开启' : '关闭' }
-  ]
+const riskParts = computed(() => {
+  const map = {}
+  const weight = { 'Ⅰ': 1, 'Ⅱ': 2, 'Ⅲ': 3, 'Ⅳ': 4 }
+  rangeDefects.value.forEach((d) => { const key = d.part || '其他'; map[key] = (map[key] || 0) + (weight[d.level] || 1) })
+  const list = Object.entries(map).map(([name, score]) => ({ name, score })).sort((a, b) => b.score - a.score).slice(0, 5)
+  const max = Math.max(1, ...list.map((i) => i.score))
+  return list.map((i) => ({ ...i, pct: Math.round((i.score / max) * 100) }))
 })
+const alarmStatusStats = computed(() => ({
+  active: rangeAlarms.value.filter((a) => a.status !== 'ACKED').length,
+  acked: rangeAlarms.value.filter((a) => a.status === 'ACKED').length
+}))
+const alarmLevelStats = computed(() => {
+  const levels = [{ key: 'RED', label: '红' }, { key: 'ORANGE', label: '橙' }, { key: 'YELLOW', label: '黄' }, { key: 'BLUE', label: '蓝' }]
+  return levels.map((item) => {
+    const value = rangeAlarms.value.filter((a) => a.level === item.key).length
+    return { label: item.label, value, pct: Math.round((value / Math.max(1, rangeAlarms.value.length)) * 100) }
+  })
+})
+const doneTasks = computed(() => rangeTasks.value.filter((t) => t.status === 'DONE').length)
+const patrolPercent = computed(() => {
+  if (!rangeTasks.value.length) return 0
+  return Math.round(rangeTasks.value.reduce((sum, t) => sum + (t.progress || 0), 0) / rangeTasks.value.length)
+})
+const partRank = computed(() => {
+  const map = {}
+  rangeDefects.value.forEach((d) => { const key = d.part || '其他'; map[key] = (map[key] || 0) + 1 })
+  const list = Object.entries(map).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value).slice(0, 5)
+  const max = Math.max(1, ...list.map((i) => i.value))
+  return list.map((i) => ({ ...i, pct: Math.round((i.value / max) * 100) }))
+})
+const levelTotal = computed(() => rangeDefects.value.length)
+const highestRiskLevel = computed(() => {
+  const found = [...levelStats.value].reverse().find((item) => item.value > 0)
+  return found ? found.level + ' 级' : '—'
+})
+const levelStats = computed(() => ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'].map((level) => {
+  const value = rangeDefects.value.filter((d) => d.level === level).length
+  return { level, value, pct: Math.round((value / Math.max(1, rangeDefects.value.length)) * 100) }
+}))
 
 const sceneActions = computed(() => {
   if (activeStage.value === 'twin') {
     return [
       { key: 'twin-scan', label: scanning.value ? '停止扫描' : '扫描巡检', icon: VideoPlay, active: scanning.value },
       { key: 'twin-thermal', label: thermal.value ? '退出热红外' : '热红外', icon: Sunny, active: thermal.value },
-      { key: 'twin-layer', label: '图层控制', icon: Grid, active: layerPanel.value },
-      { key: 'twin-reset', label: '复位视角', icon: Refresh, active: false }
+      { key: 'twin-layer', label: '图层控制', icon: Grid, active: layerPanel.value }
     ]
   }
   if (activeStage.value === 'cesium') {
     return [
       { key: 'cesium-globe', label: '全球视角', icon: Position, active: false },
-      { key: 'cesium-dam', label: '定位坝区', icon: Aim, active: false },
       { key: 'cesium-defects', label: cesiumDefects.value ? '隐藏病害' : '显示病害', icon: Grid, active: cesiumDefects.value },
       { key: 'cesium-water', label: cesiumWater.value ? '隐藏水面' : '显示水面', icon: View, active: cesiumWater.value }
     ]
@@ -283,6 +412,11 @@ function go(path) { router.push(path) }
 function levelText(level) {
   return ({ 'Ⅰ': 'Ⅰ', 'Ⅱ': 'Ⅱ', 'Ⅲ': 'Ⅲ', 'Ⅳ': 'Ⅳ', BLUE: '蓝', YELLOW: '黄', ORANGE: '橙', RED: '红', LEVEL_1: 'Ⅰ', LEVEL_2: 'Ⅱ', LEVEL_3: 'Ⅲ', LEVEL_4: 'Ⅳ' })[level] || '告警'
 }
+function taskStatusText(status) {
+  return ({ DONE: '已完成', REVIEWING: '待复核', PENDING: '待执行', RUNNING: '进行中' })[status] || status || '—'
+}
+function onRangeChange() { /* 点击查询后统一刷新 */ }
+function applyRange() { load() }
 function postToFrame(msg) { frameRef.value?.contentWindow?.postMessage(msg, '*') }
 function syncLayers() {
   stageLoaded.value = true
@@ -370,7 +504,8 @@ function toggleFullscreen() {
 function onFullscreenChange() { isFullscreen.value = !!document.fullscreenElement }
 
 async function load() {
-  try { const data = await fetchDashboardOverview(); if (data) overview.value = data } catch (e) { /* keep seed */ }
+  const rangeParams = dateRange.value && dateRange.value.length === 2 ? { startDate: dateRange.value[0], endDate: dateRange.value[1] } : {}
+  try { const data = await fetchDashboardOverview(rangeParams); if (data) overview.value = data } catch (e) { /* keep seed */ }
   try { const data = await fetchTasks(); tasks.value = Array.isArray(data) ? data : [] } catch (e) { tasks.value = [] }
   try { const data = await fetchDefects({ page: 1, size: 100 }); defects.value = (data && data.list) || [] } catch (e) { defects.value = [] }
   try { const data = await fetchAlarms(); alarms.value = Array.isArray(data) ? data : (data && data.list) || [] } catch (e) { alarms.value = overview.value.alarms || [] }
@@ -588,6 +723,137 @@ button:focus-visible { outline: 1px solid var(--glass-gold); outline-offset: 3px
 @media (max-width: 1200px) {
   .cp-scene { width: calc(100vw - 420px); min-width: 420px; }
   .cp-scene-props { display: none; }
+}
+
+
+
+/* ================= 大屏布局 V5：四边贴边 / 三卡占满 / 时间查询 / 场景控制 ================= */
+.cp-head { height: 64px; padding: 0 20px; background: linear-gradient(180deg, rgba(5,8,6,.32), rgba(5,8,6,.08) 80%, transparent); }
+.cp-title { gap: 14px; }
+.cp-title-rule { width: 44px; }
+.cp-title h1 { font-size: 24px; letter-spacing: .14em; }
+.cp-admin { top: 14px; right: 20px; }
+.cp-time { position: absolute; z-index: 23; top: 64px; left: 50%; transform: translateX(-50%); height: 32px; display: flex; align-items: center; gap: 8px; padding: 3px 4px 3px 12px; border-radius: 999px; background: linear-gradient(155deg, rgba(18,24,20,.58), rgba(6,9,7,.66)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), 0 12px 28px rgba(0,0,0,.24); backdrop-filter: blur(24px) saturate(145%); color: rgba(244,239,228,.75); pointer-events: auto; }
+.cp-time-label { font-size: 7.5px; color: rgba(244,239,228,.45); letter-spacing: .08em; white-space: nowrap; }
+.cp-time :deep(.el-date-editor) { width: 214px; height: 24px; background: transparent !important; box-shadow: none !important; }
+.cp-time :deep(.el-range-input) { color: rgba(244,239,228,.82); font-size: 8px; background: transparent; }
+.cp-time :deep(.el-range-separator) { color: rgba(244,239,228,.35); font-size: 8px; padding: 0 3px; }
+.cp-time :deep(.el-input__wrapper) { background: transparent !important; box-shadow: none !important; padding: 0 !important; }
+.cp-time :deep(.el-range__icon), .cp-time :deep(.el-input__icon) { color: rgba(244,239,228,.4); font-size: 11px; }
+.cp-time :deep(.el-range__close-icon) { color: rgba(244,239,228,.4); }
+.cp-time-btn { height: 24px; border: 0; border-radius: 999px; padding: 0 12px; background: rgba(213,185,140,.18); color: var(--glass-gold); font-size: 8px; letter-spacing: .06em; cursor: pointer; white-space: nowrap; transition: all .2s; }
+.cp-time-btn:hover { background: rgba(213,185,140,.28); }
+
+.cp-rail { top: 108px; bottom: 16px; width: 318px; gap: 10px; }
+.cp-left { left: 20px; }
+.cp-right { right: 20px; }
+.cp-panel { padding: 12px 14px 10px; border-radius: 16px; }
+.cp-card-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 28px; margin-bottom: 8px; box-shadow: 0 1px 0 rgba(255,255,255,.08); }
+.cp-card-head h2 { margin: 0; flex: none; font-family: var(--font-serif); font-size: 16px; font-weight: 500; letter-spacing: .1em; color: #f4efe4; white-space: nowrap; }
+.cp-card-actions { display: flex; align-items: center; gap: 5px; min-width: 0; margin-left: auto; }
+.cp-card-tabs { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(255,255,255,.045); }
+.cp-card-tabs button { border: 0; border-radius: 999px; padding: 3px 6px; background: transparent; color: rgba(244,239,228,.48); font-size: 7px; line-height: 1; white-space: nowrap; cursor: pointer; transition: all .15s; }
+.cp-card-tabs button:hover { color: rgba(244,239,228,.8); }
+.cp-card-tabs button.active { background: rgba(213,185,140,.16); color: var(--glass-gold); }
+.cp-card-detail { flex: none; border: 0; padding: 3px 0 3px 3px; background: transparent; color: rgba(244,239,228,.48); font-size: 8px; cursor: pointer; white-space: nowrap; }
+.cp-card-detail:hover { color: var(--glass-gold); }
+.cp-operation-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 8px 12px; }
+.cp-operation-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cp-operation-item b { font-family: var(--font-num); font-size: 21px; line-height: 1; font-weight: 400; color: #f4efe4; white-space: nowrap; }
+.cp-operation-item b small { margin-left: 2px; font-family: var(--font-sans); font-size: 8px; color: rgba(244,239,228,.45); }
+.cp-operation-item span { color: rgba(244,239,228,.65); font-size: 7.5px; }
+.cp-operation-item em { color: rgba(244,239,228,.32); font-size: 6.5px; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-card-foot { flex: none; margin-top: auto; display: flex; align-items: center; gap: 6px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.07); color: rgba(244,239,228,.42); font-size: 6.5px; }
+.cp-foot-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--glass-jade); box-shadow: 0 0 6px rgba(151,198,176,.8); }
+.cp-task-list { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 3px 0; }
+.cp-task-row { flex: 1; display: flex; align-items: center; gap: 7px; width: 100%; border: 0; border-bottom: 1px solid rgba(255,255,255,.06); background: transparent; padding: 7px 0; color: inherit; text-align: left; cursor: pointer; }
+.cp-task-row:last-child { border-bottom: 0; }
+.cp-task-row:hover span { color: var(--glass-gold); }
+.cp-task-row i { width: 17px; flex: none; color: rgba(244,239,228,.3); font-family: var(--font-num); font-size: 9px; font-style: normal; }
+.cp-task-row span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: rgba(244,239,228,.78); font-size: 9px; }
+.cp-task-row em { flex: none; color: rgba(244,239,228,.42); font-family: var(--font-num); font-size: 8px; font-style: normal; }
+.cp-task-row b { flex: none; width: 26px; text-align: right; color: rgba(244,239,228,.38); font-size: 6.5px; font-weight: 400; }
+.cp-task-row b.st-reviewing { color: var(--glass-gold); }
+.cp-task-row b.st-done { color: var(--glass-jade); }
+.cp-progress-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+.cp-progress-big { display: flex; align-items: baseline; gap: 8px; }
+.cp-progress-big b { font-family: var(--font-num); font-size: 42px; line-height: .85; font-weight: 400; color: #f4efe4; }
+.cp-progress-big b small { font-family: var(--font-sans); font-size: 10px; color: rgba(244,239,228,.4); }
+.cp-progress-big span { color: rgba(244,239,228,.4); font-size: 7px; }
+.cp-track { height: 1px; background: rgba(255,255,255,.12); }
+.cp-track i { display: block; height: 1px; background: var(--glass-gold); opacity: .85; }
+.cp-task-stats { display: flex; gap: 16px; }
+.cp-task-stats div { display: flex; flex-direction: column; gap: 2px; }
+.cp-task-stats b { font-family: var(--font-num); font-size: 17px; line-height: 1; font-weight: 400; color: #f4efe4; }
+.cp-task-stats span { color: rgba(244,239,228,.4); font-size: 6.5px; }
+.cp-part-list { flex: 1; min-height: 0; gap: 7px; justify-content: space-evenly; }
+.cp-part { gap: 7px; font-size: 8.5px; }
+.cp-part span { width: 58px; }
+.cp-category-list, .cp-risk-list, .cp-alarm-bars { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: 8px; }
+.cp-category-row, .cp-risk-row, .cp-alarm-bars > div { display: flex; align-items: center; gap: 7px; font-size: 8.5px; }
+.cp-category-row span, .cp-risk-row span, .cp-alarm-bars span { width: 48px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: rgba(244,239,228,.72); }
+.cp-category-bar, .cp-risk-bar, .cp-alarm-bar { flex: 1; height: 1px; background: rgba(255,255,255,.12); }
+.cp-category-bar b, .cp-risk-bar b, .cp-alarm-bar b { display: block; height: 1px; background: var(--glass-gold); opacity: .82; }
+.cp-category-row em, .cp-risk-row em, .cp-alarm-bars em { width: 16px; text-align: right; color: rgba(244,239,228,.7); font-family: var(--font-num); font-size: 9px; font-style: normal; }
+.cp-risk-row i { width: 17px; color: rgba(244,239,228,.3); font-family: var(--font-num); font-size: 9px; font-style: normal; }
+.cp-disease-total > b { font-size: 58px; }
+.cp-disease-metrics { grid-template-columns: repeat(4, 1fr); margin-top: 10px; padding-top: 8px; }
+.cp-disease-metrics b { font-size: 17px; }
+.cp-levels { flex: 1; min-height: 0; gap: 9px; justify-content: space-evenly; }
+.cp-alert-list { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; }
+.cp-alert { padding: 6px 0; }
+.cp-alarm-stats { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.cp-alarm-summary { display: flex; align-items: baseline; gap: 6px; }
+.cp-alarm-summary b { font-family: var(--font-num); font-size: 26px; line-height: 1; font-weight: 400; color: #f4efe4; }
+.cp-alarm-summary span { color: rgba(244,239,228,.4); font-size: 7px; margin-right: 8px; }
+
+.cp-legend { position: absolute; z-index: 24; left: calc(20px + 318px + 12px); bottom: 16px; }
+.cp-mode { position: absolute; z-index: 25; left: 50%; top: auto; bottom: 16px; transform: translateX(-50%); }
+.cp-controls { position: absolute; z-index: 25; right: calc(20px + 318px + 12px); bottom: 16px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 5px; border-radius: 12px; background: rgba(18,23,19,.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), 0 14px 36px rgba(0,0,0,.28); backdrop-filter: blur(22px) saturate(150%); pointer-events: auto; }
+.cp-control { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: rgba(244,239,228,.55); cursor: pointer; transition: all .2s; }
+.cp-control .el-icon { font-size: 13px; }
+.cp-control:hover { color: var(--glass-gold); background: rgba(255,255,255,.07); }
+.cp-control.active { color: var(--glass-gold); background: rgba(213,185,140,.14); }
+.cp-controls-sep { width: 16px; height: 1px; background: rgba(255,255,255,.12); margin: 2px 0; }
+.cp-layer-panel { right: calc(20px + 318px + 12px); bottom: 64px; }
+
+/* 时间范围选择弹层 */
+:global(.cp-date-popper .el-date-range-picker),
+:global(.cp-date-popper .el-picker-panel),
+:global(.cp-date-popper .el-picker-panel__body-wrapper),
+:global(.cp-date-popper .el-picker-panel__content),
+:global(.cp-date-popper .el-date-range-picker__content),
+:global(.cp-date-popper .el-date-range-picker__header),
+:global(.cp-date-popper .el-date-range-picker__header div) { background: transparent !important; color: rgba(244,239,228,.78) !important; }
+:global(.cp-date-popper .el-date-table th) { border-bottom-color: rgba(255,255,255,.1) !important; }
+:global(.cp-date-popper .el-date-range-picker__content.is-left) { border-right-color: rgba(255,255,255,.08) !important; }
+:global(.cp-date-popper .el-picker-panel__footer) { background: #101713 !important; border-top-color: rgba(255,255,255,.08) !important; }
+:global(.cp-date-popper .el-button) { background: #1d1e1f !important; border-color: #4c4d4f !important; color: #e5eaf3 !important; }
+:global(.cp-date-popper .el-button--text) { background: transparent !important; border-color: transparent !important; }
+
+:global(.cp-date-popper) { background: #101713 !important; border: 1px solid rgba(213,185,140,.22) !important; box-shadow: 0 18px 46px rgba(0,0,0,.45) !important; }
+:global(.cp-date-popper .el-picker-panel__body), :global(.cp-date-popper .el-picker-panel__content), :global(.cp-date-popper .el-date-range-picker__content) { background: transparent !important; color: #f4efe4 !important; }
+:global(.cp-date-popper .el-date-range-picker__content.is-left) { border-right: 1px solid rgba(255,255,255,.08); }
+:global(.cp-date-popper .el-date-table th), :global(.cp-date-popper .el-date-table td) { color: rgba(244,239,228,.65) !important; }
+:global(.cp-date-popper .el-date-table td.disabled .el-date-table-cell) { background: transparent !important; color: rgba(244,239,228,.2) !important; }
+:global(.cp-date-popper .el-date-table td.today .el-date-table-cell__text) { color: var(--glass-gold) !important; }
+:global(.cp-date-popper .el-date-table td.in-range .el-date-table-cell) { background: rgba(213,185,140,.1) !important; }
+:global(.cp-date-popper .el-date-table td.start-date .el-date-table-cell__text), :global(.cp-date-popper .el-date-table td.end-date .el-date-table-cell__text) { background: var(--glass-gold) !important; color: #121713 !important; }
+:global(.cp-date-popper .el-date-table td:hover .el-date-table-cell__text) { color: var(--glass-gold) !important; }
+:global(.cp-date-popper .el-picker-panel__icon-btn), :global(.cp-date-popper .el-date-range-picker__header) { color: rgba(244,239,228,.72) !important; }
+:global(.cp-date-popper .el-picker-panel__footer) { background: #101713 !important; border-top-color: rgba(255,255,255,.08) !important; }
+
+@media (max-width: 1366px) {
+  .cp-rail { width: 300px; }
+  .cp-left { left: 14px; }
+  .cp-right { right: 14px; }
+  .cp-legend { left: calc(14px + 300px + 10px); bottom: 12px; }
+  .cp-controls { right: calc(14px + 300px + 10px); bottom: 12px; }
+  .cp-mode { bottom: 12px; }
+  .cp-layer-panel { right: calc(14px + 300px + 10px); bottom: 58px; }
+  .cp-operation-item b { font-size: 18px; }
+  .cp-card-head h2 { font-size: 14px; }
+  .cp-card-tabs button, .cp-card-detail { font-size: 6px; }
 }
 
 </style>

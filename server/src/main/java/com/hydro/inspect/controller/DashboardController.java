@@ -4,6 +4,7 @@ import com.hydro.inspect.common.ApiResponse;
 import com.hydro.inspect.service.DashboardService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -17,7 +18,8 @@ public class DashboardController {
     }
 
     @GetMapping("/overview")
-    public ApiResponse overview() {
-        return ApiResponse.ok(dashboardService.overview());
+    public ApiResponse overview(@RequestParam(required = false) String startDate,
+                                @RequestParam(required = false) String endDate) {
+        return ApiResponse.ok(dashboardService.overview(startDate, endDate));
     }
 }

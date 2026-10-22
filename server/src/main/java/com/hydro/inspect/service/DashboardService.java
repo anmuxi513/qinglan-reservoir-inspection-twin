@@ -21,7 +21,25 @@ public class DashboardService {
         this.store = store;
     }
 
-    public Map<String, Object> overview() {
+    private static String day(String value) {
+        if (value == null || value.length() < 10) {
+            return value;
+        }
+        return value.substring(0, 10);
+    }
+
+    private static boolean inRange(String value, String startDate, String endDate) {
+        String day = day(value);
+        if (day == null || day.isEmpty()) {
+            return false;
+        }
+        if (startDate != null && !startDate.isEmpty() && day.compareTo(startDate) < 0) {
+            return false;
+        }
+        return endDate == null || endDate.isEmpty() || day.compareTo(endDate) <= 0;
+    }
+
+    public Map<String, Object> overview(String startDate, String endDate) {
         Map<String, Object> data = new LinkedHashMap<String, Object>();
 
         Map<String, Object> project = new LinkedHashMap<String, Object>();
@@ -45,22 +63,36 @@ public class DashboardService {
 
         data.put("onlineRate", 98.6);
 
-        int defectTotal = store.defects.size();
+        List<Defect> defectList = new ArrayList<Defect>();
+        for (Defect d : store.defects.values()) {
+            if (inRange(d.foundTime, startDate, endDate)) defectList.add(d);
+        }
+        int defectTotal = defectList.size();
         int pendingReview = 0;
         int closed = 0;
-        for (Defect d : store.defects.values()) {
+        for (Defect d : defectList) {
             if ("PENDING_REVIEW".equals(d.status)) pendingReview++;
             if ("CLOSED".equals(d.status)) closed++;
         }
+        int taskTotal = 0;
+        for (InspectTask task : store.tasks.values()) {
+            if (inRange(task.planDate != null ? task.planDate : task.createTime, startDate, endDate)) taskTotal++;
+        }
         int activeAlarms = 0;
+        int alarmTotal = 0;
         for (Alarm a : store.alarms.values()) {
+            if (!inRange(a.time, startDate, endDate)) continue;
+            alarmTotal++;
             if ("ACTIVE".equals(a.status)) activeAlarms++;
         }
         Map<String, Object> stats = new LinkedHashMap<String, Object>();
         stats.put("defectTotal", defectTotal);
         stats.put("pendingReview", pendingReview);
-        stats.put("taskTotal", store.tasks.size());
+        stats.put("taskTotal", taskTotal);
+        stats.put("alarmTotal", alarmTotal);
         stats.put("alarmUnread", activeAlarms);
+        stats.put("startDate", startDate);
+        stats.put("endDate", endDate);
         stats.put("closedRate", defectTotal == 0 ? 0.0 : Math.round(closed * 1000.0 / defectTotal) / 10.0);
         data.put("stats", stats);
 
@@ -68,7 +100,7 @@ public class DashboardService {
         List<Map<String, Object>> categoryList = new ArrayList<Map<String, Object>>();
         for (String category : categories) {
             int count = 0;
-            for (Defect d : store.defects.values()) {
+            for (Defect d : defectList) {
                 if (d.category.equals(category)) count++;
             }
             Map<String, Object> item = new LinkedHashMap<String, Object>();
@@ -92,7 +124,10 @@ public class DashboardService {
         }
         data.put("taskTrend", trend);
 
-        List<Alarm> alarmList = new ArrayList<Alarm>(store.alarms.values());
+        List<Alarm> alarmList = new ArrayList<Alarm>();
+        for (Alarm a : store.alarms.values()) {
+            if (inRange(a.time, startDate, endDate)) alarmList.add(a);
+        }
         alarmList.sort(new Comparator<Alarm>() {
             @Override
             public int compare(Alarm a, Alarm b) {
