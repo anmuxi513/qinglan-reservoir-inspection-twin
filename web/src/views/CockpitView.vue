@@ -27,7 +27,6 @@
 
     <!-- 头部下方：时间范围查询 -->
     <div class="cp-time" role="search" aria-label="时间范围查询">
-      <span class="cp-time-label">数据周期</span>
       <el-date-picker
         v-model="dateRange"
         type="daterange"
@@ -39,7 +38,7 @@
         :clearable="true"
         @change="onRangeChange"
       />
-      <button class="cp-time-btn" type="button" @click="applyRange">查询</button>
+      <button class="cp-time-btn" type="button" title="查询" @click="applyRange"><el-icon><Search /></el-icon></button>
     </div>
 
     <!-- 左侧：工程 / 巡查 / 病害分布 -->
@@ -233,12 +232,12 @@
     </div>
 
     <div class="cp-controls" role="toolbar" aria-label="场景与地图控制">
-      <button v-for="action in sceneActions" :key="action.key" type="button" class="cp-control" :class="{ active: action.active }" :title="action.label" @click="runSceneAction(action.key)">
+      <button v-for="action in sceneActions" :key="action.key" type="button" class="cp-control" :class="{ active: action.active }" :data-tip="action.label" @click="runSceneAction(action.key)">
         <el-icon><component :is="action.icon" /></el-icon>
       </button>
       <span class="cp-controls-sep"></span>
-      <button type="button" class="cp-control" title="复位场景" @click="resetMap"><el-icon><Refresh /></el-icon></button>
-      <button type="button" class="cp-control" title="全屏" @click="toggleFullscreen"><el-icon><FullScreen /></el-icon></button>
+      <button type="button" class="cp-control" data-tip="复位场景" @click="resetMap"><el-icon><Refresh /></el-icon></button>
+      <button type="button" class="cp-control" data-tip="全屏" @click="toggleFullscreen"><el-icon><FullScreen /></el-icon></button>
     </div>
 
     <div v-if="layerPanel && activeStage === 'twin'" class="cp-layer-panel">
@@ -255,7 +254,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { FullScreen, Grid, Location, Picture, Position, Refresh, Sunny, SwitchButton, VideoPlay, View } from '@element-plus/icons-vue'
+import { FullScreen, Grid, Location, Picture, Position, Refresh, Search, Sunny, SwitchButton, VideoPlay, View } from '@element-plus/icons-vue'
 import { fetchDashboardOverview, fetchTasks, fetchDefects, fetchAlarms } from '@/api'
 
 const router = useRouter()
@@ -728,35 +727,36 @@ button:focus-visible { outline: 1px solid var(--glass-gold); outline-offset: 3px
 
 
 /* ================= 大屏布局 V5：四边贴边 / 三卡占满 / 时间查询 / 场景控制 ================= */
-.cp-head { height: 64px; padding: 0 20px; background: linear-gradient(180deg, rgba(5,8,6,.32), rgba(5,8,6,.08) 80%, transparent); }
+.cp-head { height: 60px; padding: 0 20px; background: linear-gradient(180deg, rgba(5,8,6,.32), rgba(5,8,6,.08) 80%, transparent); }
 .cp-title { gap: 14px; }
 .cp-title-rule { width: 44px; }
 .cp-title h1 { font-size: 24px; letter-spacing: .14em; }
-.cp-admin { top: 14px; right: 20px; }
-.cp-time { position: absolute; z-index: 23; top: 64px; left: 50%; transform: translateX(-50%); height: 32px; display: flex; align-items: center; gap: 8px; padding: 3px 4px 3px 12px; border-radius: 999px; background: linear-gradient(155deg, rgba(18,24,20,.58), rgba(6,9,7,.66)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), 0 12px 28px rgba(0,0,0,.24); backdrop-filter: blur(24px) saturate(145%); color: rgba(244,239,228,.75); pointer-events: auto; }
-.cp-time-label { font-size: 7.5px; color: rgba(244,239,228,.45); letter-spacing: .08em; white-space: nowrap; }
-.cp-time :deep(.el-date-editor) { width: 214px; height: 24px; background: transparent !important; box-shadow: none !important; }
+.cp-title-rule { width: 40px; }
+.cp-admin { top: 12px; right: 20px; }
+.cp-time { position: absolute; z-index: 23; top: 58px; left: 50%; transform: translateX(-50%); height: 28px; display: flex; align-items: center; gap: 5px; padding: 2px 3px 2px 10px; border-radius: 999px; background: linear-gradient(155deg, rgba(18,24,20,.58), rgba(6,9,7,.66)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), 0 12px 28px rgba(0,0,0,.24); backdrop-filter: blur(24px) saturate(145%); color: rgba(244,239,228,.75); pointer-events: auto; }
+.cp-time :deep(.el-date-editor) { width: 242px; height: 22px; background: transparent !important; box-shadow: none !important; }
 .cp-time :deep(.el-range-input) { color: rgba(244,239,228,.82); font-size: 8px; background: transparent; }
 .cp-time :deep(.el-range-separator) { color: rgba(244,239,228,.35); font-size: 8px; padding: 0 3px; }
 .cp-time :deep(.el-input__wrapper) { background: transparent !important; box-shadow: none !important; padding: 0 !important; }
 .cp-time :deep(.el-range__icon), .cp-time :deep(.el-input__icon) { color: rgba(244,239,228,.4); font-size: 11px; }
 .cp-time :deep(.el-range__close-icon) { color: rgba(244,239,228,.4); }
-.cp-time-btn { height: 24px; border: 0; border-radius: 999px; padding: 0 12px; background: rgba(213,185,140,.18); color: var(--glass-gold); font-size: 8px; letter-spacing: .06em; cursor: pointer; white-space: nowrap; transition: all .2s; }
+.cp-time-btn { width: 24px; height: 24px; border: 0; border-radius: 50%; padding: 0; display: grid; place-items: center; background: rgba(213,185,140,.18); color: var(--glass-gold); font-size: 11px; cursor: pointer; white-space: nowrap; transition: all .2s; }
 .cp-time-btn:hover { background: rgba(213,185,140,.28); }
+.cp-time-btn .el-icon { font-size: 11px; }
 
-.cp-rail { top: 108px; bottom: 16px; width: 318px; gap: 10px; }
+.cp-rail { top: 96px; bottom: 12px; width: 336px; gap: 8px; }
 .cp-left { left: 20px; }
 .cp-right { right: 20px; }
-.cp-panel { padding: 12px 14px 10px; border-radius: 16px; }
-.cp-card-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 28px; margin-bottom: 8px; box-shadow: 0 1px 0 rgba(255,255,255,.08); }
-.cp-card-head h2 { margin: 0; flex: none; font-family: var(--font-serif); font-size: 16px; font-weight: 500; letter-spacing: .1em; color: #f4efe4; white-space: nowrap; }
-.cp-card-actions { display: flex; align-items: center; gap: 5px; min-width: 0; margin-left: auto; }
-.cp-card-tabs { display: inline-flex; align-items: center; gap: 2px; padding: 2px; border-radius: 999px; background: rgba(255,255,255,.045); }
+.cp-panel { padding: 12px 15px 10px; border-radius: 16px; }
+.cp-card-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 34px; margin-bottom: 7px; box-shadow: 0 1px 0 rgba(255,255,255,.08); }
+.cp-card-head h2 { margin: 0; flex: none; font-family: var(--font-serif); font-size: 17px; font-weight: 500; letter-spacing: .1em; color: #f4efe4; white-space: nowrap; }
+.cp-card-actions { display: flex; align-items: center; gap: 7px; min-width: 0; margin-left: auto; }
+.cp-card-tabs { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(255,255,255,.045); }
 .cp-card-tabs button { border: 0; border-radius: 999px; padding: 3px 6px; background: transparent; color: rgba(244,239,228,.48); font-size: 7px; line-height: 1; white-space: nowrap; cursor: pointer; transition: all .15s; }
 .cp-card-tabs button:hover { color: rgba(244,239,228,.8); }
 .cp-card-tabs button.active { background: rgba(213,185,140,.16); color: var(--glass-gold); }
-.cp-card-detail { flex: none; border: 0; padding: 3px 0 3px 3px; background: transparent; color: rgba(244,239,228,.48); font-size: 8px; cursor: pointer; white-space: nowrap; }
-.cp-card-detail:hover { color: var(--glass-gold); }
+.cp-card-detail { flex: none; border: 0; border-radius: 999px; padding: 4px 8px; background: rgba(255,255,255,.055); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); color: rgba(244,239,228,.72); font-size: 9px; cursor: pointer; white-space: nowrap; }
+.cp-card-detail:hover { color: var(--glass-gold); background: rgba(213,185,140,.12); }
 .cp-operation-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 8px 12px; }
 .cp-operation-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cp-operation-item b { font-family: var(--font-num); font-size: 21px; line-height: 1; font-weight: 400; color: #f4efe4; white-space: nowrap; }
@@ -807,15 +807,17 @@ button:focus-visible { outline: 1px solid var(--glass-gold); outline-offset: 3px
 .cp-alarm-summary b { font-family: var(--font-num); font-size: 26px; line-height: 1; font-weight: 400; color: #f4efe4; }
 .cp-alarm-summary span { color: rgba(244,239,228,.4); font-size: 7px; margin-right: 8px; }
 
-.cp-legend { position: absolute; z-index: 24; left: calc(20px + 318px + 12px); bottom: 16px; }
-.cp-mode { position: absolute; z-index: 25; left: 50%; top: auto; bottom: 16px; transform: translateX(-50%); }
-.cp-controls { position: absolute; z-index: 25; right: calc(20px + 318px + 12px); bottom: 16px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 5px; border-radius: 12px; background: rgba(18,23,19,.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), 0 14px 36px rgba(0,0,0,.28); backdrop-filter: blur(22px) saturate(150%); pointer-events: auto; }
-.cp-control { width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: rgba(244,239,228,.55); cursor: pointer; transition: all .2s; }
+.cp-legend { position: absolute; z-index: 24; left: calc(20px + 336px + 10px); bottom: 12px; }
+.cp-mode { position: absolute; z-index: 25; left: 50%; top: auto; bottom: 12px; transform: translateX(-50%); }
+.cp-controls { position: absolute; z-index: 25; right: calc(20px + 336px + 10px); bottom: 12px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 5px; border-radius: 12px; background: rgba(18,23,19,.5); box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), 0 14px 36px rgba(0,0,0,.28); backdrop-filter: blur(22px) saturate(150%); pointer-events: auto; }
+.cp-control { position: relative; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: rgba(244,239,228,.55); cursor: pointer; transition: all .2s; }
 .cp-control .el-icon { font-size: 13px; }
 .cp-control:hover { color: var(--glass-gold); background: rgba(255,255,255,.07); }
 .cp-control.active { color: var(--glass-gold); background: rgba(213,185,140,.14); }
 .cp-controls-sep { width: 16px; height: 1px; background: rgba(255,255,255,.12); margin: 2px 0; }
-.cp-layer-panel { right: calc(20px + 318px + 12px); bottom: 64px; }
+.cp-control::after { content: attr(data-tip); position: absolute; right: calc(100% + 8px); top: 50%; transform: translateY(-50%) translateX(4px); opacity: 0; pointer-events: none; white-space: nowrap; padding: 4px 8px; border-radius: 4px; background: rgba(10,15,12,.92); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 8px 20px rgba(0,0,0,.3); color: rgba(244,239,228,.85); font-size: 8px; letter-spacing: .03em; transition: opacity .1s ease, transform .1s ease; }
+.cp-control:hover::after, .cp-control:focus-visible::after { opacity: 1; transform: translateY(-50%) translateX(0); }
+.cp-layer-panel { right: calc(20px + 336px + 10px); bottom: 60px; }
 
 /* 时间范围选择弹层 */
 :global(.cp-date-popper .el-date-range-picker),
@@ -844,13 +846,13 @@ button:focus-visible { outline: 1px solid var(--glass-gold); outline-offset: 3px
 :global(.cp-date-popper .el-picker-panel__footer) { background: #101713 !important; border-top-color: rgba(255,255,255,.08) !important; }
 
 @media (max-width: 1366px) {
-  .cp-rail { width: 300px; }
+  .cp-rail { width: 320px; }
   .cp-left { left: 14px; }
   .cp-right { right: 14px; }
-  .cp-legend { left: calc(14px + 300px + 10px); bottom: 12px; }
-  .cp-controls { right: calc(14px + 300px + 10px); bottom: 12px; }
+  .cp-legend { left: calc(14px + 320px + 10px); bottom: 12px; }
+  .cp-controls { right: calc(14px + 320px + 10px); bottom: 12px; }
   .cp-mode { bottom: 12px; }
-  .cp-layer-panel { right: calc(14px + 300px + 10px); bottom: 58px; }
+  .cp-layer-panel { right: calc(14px + 320px + 10px); bottom: 58px; }
   .cp-operation-item b { font-size: 18px; }
   .cp-card-head h2 { font-size: 14px; }
   .cp-card-tabs button, .cp-card-detail { font-size: 6px; }

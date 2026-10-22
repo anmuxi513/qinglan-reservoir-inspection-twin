@@ -55,7 +55,7 @@ const expr = "localStorage.setItem('hc_token', " + JSON.stringify(token) + "); l
 await send('Runtime.evaluate', { expression: expr, returnByValue: true });
 await send('Runtime.evaluate', { expression: "localStorage.setItem('hydro-theme','light'); document.documentElement.classList.remove('dark');", returnByValue: true });
 for (const page of PAGES) {
-  let route = page === 'inspection-detail' ? 'inspection' : page === 'cesium-globe' ? 'cesium' : page === 'ai-service-demo' ? 'ai-service' : page === 'dji-bridge-demo' ? 'dji-bridge' : page === 'dashboard-cesium' || page === 'dashboard-vr' || page === 'dashboard-admin' || page === 'dashboard-layers' || page === 'dashboard-scan' || page === 'dashboard-date' || page === 'dashboard-range' ? 'dashboard' : page === 'inspection-dark' || page === 'inspection-settings' || page === 'inspection-profile' || page === 'inspection-collapsed' || page === 'inspection-create' || page === 'inspection-settings-dark' ? 'inspection' : page;
+  let route = page === 'inspection-detail' ? 'inspection' : page === 'cesium-globe' ? 'cesium' : page === 'ai-service-demo' ? 'ai-service' : page === 'dji-bridge-demo' ? 'dji-bridge' : page === 'dashboard-cesium' || page === 'dashboard-vr' || page === 'dashboard-admin' || page === 'dashboard-layers' || page === 'dashboard-scan' || page === 'dashboard-date' || page === 'dashboard-range' || page === 'dashboard-tip' ? 'dashboard' : page === 'inspection-dark' || page === 'inspection-settings' || page === 'inspection-profile' || page === 'inspection-collapsed' || page === 'inspection-create' || page === 'inspection-settings-dark' ? 'inspection' : page;
   route = route.replace(/-expert$/, '');
   const url = 'http://127.0.0.1:5173/' + route;
   await send('Page.navigate', { url });
@@ -78,6 +78,14 @@ for (const page of PAGES) {
     const vr = await send('Runtime.evaluate', { expression: "(() => { const xs=[...document.querySelectorAll('.cp-time .el-range-input')].map(i=>i.value); return JSON.stringify(xs); })()", returnByValue: true });
     console.log('range values:', vr.result.value);
     await sleep(1500);
+  }
+  if (page === 'dashboard-tip') {
+    const rc = await send('Runtime.evaluate', { expression: "(() => { const b=document.querySelector('.cp-control'); if(!b) return null; const r=b.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()", returnByValue: true });
+    if (rc.result.value) {
+      await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: rc.result.value.x, y: rc.result.value.y });
+      await sleep(400);
+    }
+    console.log('tip hover:', JSON.stringify(rc.result.value));
   }
   if (page === 'dashboard-date') {
     const cr = await send('Runtime.evaluate', { expression: "(() => { const b=document.querySelector('.cp-time .el-date-editor'); if(!b) return 'no-btn'; b.click(); return 'clicked'; })()", returnByValue: true });
