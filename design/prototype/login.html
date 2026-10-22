@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录 · 水利工程智能巡检与数字孪生平台</title>
+<!--
+  水利工程智能巡检与数字孪生平台 · 登录页（单文件 / 离线 / 无外部依赖）
+  系统名称与 LOGO 待定，本原型暂不设置品牌标识。
+  设计基准：1920 × 1080，等比 transform scale 居中
+  演示账号：admin/admin123、manager/demo123、inspector/demo123、duty/demo123、leader/demo123、expert/demo123
+  说明：登录为前端模拟，不产生真实鉴权与后端请求；登录成功后跳转 index.html 对应 hash 页面。
+-->
+<style>
+/* =========================================================================
+   01 设计变量与基础
+   ========================================================================= */
+:root{
+  --bg:#04121F;
+  --panel:rgba(8,30,48,.72);
+  --panel-solid:#071D2E;
+  --line:rgba(34,211,238,.18);
+  --line-strong:rgba(34,211,238,.42);
+  --cyan:#22D3EE;
+  --green:#34D399;
+  --orange:#F59E0B;
+  --red:#EF4444;
+  --violet:#A78BFA;
+  --blue:#60A5FA;
+  --text:#E6F1FF;
+  --muted:#8FA6BC;
+  --muted-2:#5E7891;
+  --font-cn:"Microsoft YaHei","PingFang SC","Hiragino Sans GB","Source Han Sans SC","Noto Sans SC",sans-serif;
+}
+*{ margin:0; padding:0; box-sizing:border-box; }
+html,body{ width:100%; height:100%; overflow:hidden; background:var(--bg); }
+body{ font-family:var(--font-cn); color:var(--text); font-size:13px; line-height:1.5; -webkit-font-smoothing:antialiased; }
+button,input{ font-family:inherit; color:inherit; }
+button{ cursor:pointer; }
+a{ color:var(--cyan); text-decoration:none; }
+::-webkit-scrollbar{ width:5px; }
+::-webkit-scrollbar-thumb{ background:rgba(34,211,238,.3); border-radius:3px; }
+.num{ font-variant-numeric:tabular-nums; }
+
+#stage{
+  position:fixed; left:50%; top:50%; width:1920px; height:1080px;
+  transform-origin:50% 50%; display:flex; overflow:hidden;
+  background:var(--bg); box-shadow:0 0 140px rgba(0,0,0,.65);
+}
+
+/* =========================================================================
+   02 左侧品牌区（Canvas 背景 + 卖点）
+   ========================================================================= */
+.login-left{
+  position:relative; width:1080px; flex:none; overflow:hidden;
+  border-right:1px solid rgba(34,211,238,.16);
+}
+.login-left canvas{ position:absolute; inset:0; width:100%; height:100%; display:block; }
+.left-shade{
+  position:absolute; inset:0; pointer-events:none;
+  background:
+    linear-gradient(90deg, rgba(4,18,31,.90) 0%, rgba(4,18,31,.55) 34%, rgba(4,18,31,.10) 62%, rgba(4,18,31,.55) 100%),
+    linear-gradient(180deg, rgba(4,18,31,.72) 0%, rgba(4,18,31,.12) 30%, rgba(4,18,31,.30) 66%, rgba(4,18,31,.86) 100%);
+}
+.left-content{ position:relative; z-index:2; height:100%; display:flex; flex-direction:column; padding:52px 64px 40px; }
+/* 系统名称与 LOGO 待定：左上角仅保留中性系统名文字，不含图形标识 */
+.brand{ display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
+.brand-name{ font-size:24px; font-weight:700; letter-spacing:2.2px; color:#F2FBFF; line-height:1.3; }
+.brand-latin{ font-size:10px; font-weight:600; letter-spacing:3.6px; color:var(--cyan); opacity:.9; }
+.hero{ margin-top:104px; max-width:660px; }
+.hero .eyebrow{
+  display:inline-flex; align-items:center; gap:8px; height:26px; padding:0 12px;
+  border:1px solid rgba(34,211,238,.35); border-radius:999px; background:rgba(34,211,238,.08);
+  font-size:11px; color:#A9F0FB; letter-spacing:1.5px;
+}
+.hero .eyebrow .dot{ width:5px; height:5px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); }
+.hero h1{
+  margin-top:22px; font-size:48px; font-weight:700; letter-spacing:2px; line-height:1.34; color:#F4FDFF;
+  text-shadow:0 6px 40px rgba(0,0,0,.5);
+}
+.hero h1 em{ font-style:normal; color:var(--cyan); text-shadow:0 0 30px rgba(34,211,238,.45); }
+.hero .slogan{ margin-top:18px; font-size:16px; color:#C3D9E8; letter-spacing:.8px; line-height:1.9; }
+.hero .slogan b{ color:#EAFBFF; font-weight:500; }
+.hero .flow{
+  margin-top:26px; display:flex; align-items:center; gap:12px;
+  font-size:12.5px; color:var(--muted); letter-spacing:1px;
+}
+.hero .flow .node{
+  padding:5px 13px; border:1px solid rgba(34,211,238,.22); border-radius:5px;
+  background:rgba(8,30,48,.55); color:#CFEFF8;
+}
+.hero .flow .arrow{ color:var(--cyan); opacity:.7; font-size:12px; }
+.sells{ margin-top:auto; display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+.sell{
+  position:relative; padding:16px 18px; border:1px solid rgba(34,211,238,.16); border-radius:10px;
+  background:linear-gradient(150deg, rgba(8,30,48,.78), rgba(4,18,31,.42));
+  backdrop-filter:blur(6px); overflow:hidden;
+}
+.sell::before{ content:""; position:absolute; left:0; top:0; width:44px; height:1px; background:linear-gradient(90deg,var(--cyan),transparent); opacity:.8; }
+.sell .s-ico{ width:26px; height:26px; border-radius:6px; display:flex; align-items:center; justify-content:center; color:var(--cyan); background:rgba(34,211,238,.10); border:1px solid rgba(34,211,238,.24); }
+.sell .s-ico svg{ width:14px; height:14px; }
+.sell .s-val{ margin-top:10px; font-size:24px; font-weight:600; color:#F2FDFF; line-height:1.1; font-variant-numeric:tabular-nums; }
+.sell .s-val small{ font-size:11px; color:var(--muted); font-weight:400; margin-left:3px; }
+.sell .s-lab{ margin-top:5px; font-size:11.5px; color:var(--muted); letter-spacing:.5px; }
+.sell .s-sub{ margin-top:4px; font-size:10px; color:var(--muted-2); }
+.left-foot{ margin-top:26px; display:flex; align-items:center; gap:18px; font-size:10.5px; color:var(--muted-2); letter-spacing:.6px; }
+.left-foot .sep{ width:1px; height:10px; background:rgba(143,166,188,.28); }
+.left-foot b{ color:#9DC6D8; font-weight:400; }
+
+/* =========================================================================
+   03 右侧登录区
+   ========================================================================= */
+.login-right{
+  position:relative; flex:1; min-width:0; display:flex; align-items:center; justify-content:center;
+  padding:72px 44px 64px;
+  background:
+    radial-gradient(720px 520px at 70% 18%, rgba(17,66,92,.42), transparent 65%),
+    radial-gradient(620px 520px at 24% 96%, rgba(10,50,70,.35), transparent 68%),
+    linear-gradient(180deg, #04121F 0%, #051725 55%, #04121F 100%);
+}
+.login-right::before{
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background-image:
+    linear-gradient(rgba(34,211,238,.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34,211,238,.045) 1px, transparent 1px);
+  background-size:72px 72px;
+  -webkit-mask-image:radial-gradient(circle at 50% 46%, #000 0%, transparent 74%);
+          mask-image:radial-gradient(circle at 50% 46%, #000 0%, transparent 74%);
+}
+.right-top{ position:absolute; top:36px; right:44px; z-index:3; display:flex; align-items:center; gap:20px; }
+.live-pill{
+  display:inline-flex; align-items:center; gap:7px; height:26px; padding:0 12px;
+  border:1px solid rgba(52,211,153,.35); border-radius:999px; background:rgba(52,211,153,.08);
+  font-size:10.5px; color:#9CF7D8; letter-spacing:.5px;
+}
+.live-pill .dot{ width:5px; height:5px; border-radius:50%; background:var(--green); box-shadow:0 0 8px var(--green); animation:pulse 1.9s infinite; }
+.right-clock{ text-align:right; line-height:1.3; }
+.right-clock .rc-time{ font-size:15px; font-weight:600; color:#EAF9FF; letter-spacing:.8px; font-variant-numeric:tabular-nums; }
+.right-clock .rc-date{ font-size:10px; color:var(--muted); }
+
+.login-card{
+  position:relative; width:610px; max-width:100%; padding:32px 42px 28px; z-index:2;
+  background:linear-gradient(180deg, rgba(9,34,54,.94) 0%, rgba(5,20,32,.96) 100%);
+  border:1px solid rgba(34,211,238,.22); border-radius:14px;
+  box-shadow:0 34px 90px rgba(0,0,0,.55), inset 0 1px 0 rgba(230,241,255,.05);
+  backdrop-filter:blur(10px);
+}
+.login-card::before{
+  content:""; position:absolute; left:22px; right:22px; top:0; height:1px;
+  background:linear-gradient(90deg, transparent, rgba(34,211,238,.75), transparent);
+}
+.login-card::after{
+  content:""; position:absolute; right:20px; bottom:20px; width:42px; height:42px;
+  border-right:1px solid rgba(34,211,238,.28); border-bottom:1px solid rgba(34,211,238,.28);
+  border-bottom-right-radius:10px; pointer-events:none;
+}
+.card-head{ display:flex; align-items:flex-start; gap:14px; }
+.head-mark{
+  width:42px; height:42px; flex:none; border-radius:10px; display:flex; align-items:center; justify-content:center;
+  color:var(--cyan); background:rgba(34,211,238,.10); border:1px solid rgba(34,211,238,.30);
+  box-shadow:0 0 24px rgba(34,211,238,.12);
+}
+.head-mark svg{ width:21px; height:21px; }
+.card-head h2{ font-size:23px; font-weight:600; letter-spacing:2px; color:#F2FCFF; line-height:1.2; }
+.card-head .sub{ margin-top:5px; font-size:11.5px; color:var(--muted); letter-spacing:.5px; }
+.role-chip{
+  display:none; align-items:center; gap:6px; margin:14px 0 -2px; padding:5px 11px;
+  border:1px solid rgba(34,211,238,.35); border-radius:999px; background:rgba(34,211,238,.08);
+  font-size:11px; color:#A9F0FB; width:fit-content;
+}
+.role-chip.show{ display:inline-flex; }
+.role-chip i{ width:5px; height:5px; border-radius:50%; background:var(--cyan); box-shadow:0 0 8px var(--cyan); }
+
+/* ---- 表单 ---- */
+.field{ margin-top:15px; }
+.field > label{ display:block; font-size:11.5px; color:var(--muted); letter-spacing:.6px; margin-bottom:7px; }
+.input-wrap{
+  position:relative; display:flex; align-items:center; height:46px; padding:0 14px;
+  background:rgba(4,18,31,.62); border:1px solid rgba(34,211,238,.18); border-radius:8px;
+  transition:border-color .2s, box-shadow .2s, background .2s;
+}
+.input-wrap:focus-within{
+  border-color:rgba(34,211,238,.72); background:rgba(4,18,31,.85);
+  box-shadow:0 0 0 3px rgba(34,211,238,.10);
+}
+.input-wrap.error{ border-color:rgba(239,68,68,.7); box-shadow:0 0 0 3px rgba(239,68,68,.10); }
+.input-wrap .f-ico{ width:17px; height:17px; color:var(--muted); margin-right:10px; flex:none; transition:color .2s; }
+.input-wrap:focus-within .f-ico{ color:var(--cyan); }
+.input-wrap input{
+  flex:1; min-width:0; height:100%; border:none; outline:none; background:none;
+  font-size:14px; color:var(--text); letter-spacing:.5px;
+}
+.input-wrap input::placeholder{ color:var(--muted-2); font-size:13px; letter-spacing:.4px; }
+.eye-btn{
+  width:26px; height:26px; flex:none; display:flex; align-items:center; justify-content:center;
+  border:none; background:transparent; color:var(--muted); border-radius:5px;
+}
+.eye-btn:hover{ color:var(--cyan); background:rgba(34,211,238,.08); }
+.eye-btn svg{ width:16px; height:16px; }
+.captcha-row{ display:flex; gap:10px; align-items:stretch; }
+.captcha-row .input-wrap{ flex:1; }
+.captcha-canvas{
+  width:122px; height:46px; flex:none; display:block; border-radius:8px; cursor:pointer;
+  border:1px solid rgba(34,211,238,.26); background:#07202F;
+}
+.captcha-refresh{
+  width:46px; height:46px; flex:none; display:flex; align-items:center; justify-content:center;
+  border:1px solid rgba(34,211,238,.18); border-radius:8px; background:rgba(34,211,238,.05); color:var(--muted);
+  transition:.2s;
+}
+.captcha-refresh:hover{ color:var(--cyan); border-color:rgba(34,211,238,.5); background:rgba(34,211,238,.10); }
+.captcha-refresh svg{ width:16px; height:16px; }
+.form-row{ display:flex; align-items:center; justify-content:space-between; margin-top:14px; font-size:12px; }
+.chk{ display:inline-flex; align-items:center; gap:8px; cursor:pointer; color:var(--muted); font-size:12px; user-select:none; }
+.chk input{
+  appearance:none; -webkit-appearance:none; width:15px; height:15px; margin:0; position:relative;
+  border:1px solid rgba(34,211,238,.42); border-radius:4px; background:rgba(4,18,31,.6);
+  cursor:pointer; transition:.18s;
+}
+.chk input:checked{ background:rgba(34,211,238,.24); border-color:var(--cyan); }
+.chk input:checked::after{
+  content:"✓"; position:absolute; left:2.4px; top:-2.5px; font-size:11px; color:#D6FBFF; font-weight:700;
+}
+.forgot{ color:var(--muted); cursor:pointer; transition:color .2s; }
+.forgot:hover{ color:var(--cyan); }
+.hint{ min-height:17px; margin-top:8px; font-size:11.5px; color:var(--red); opacity:0; transform:translateY(-2px); transition:.2s; }
+.hint.show{ opacity:1; transform:none; }
+.login-btn{
+  position:relative; width:100%; height:48px; margin-top:4px; display:flex; align-items:center; justify-content:center; gap:9px;
+  border:none; border-radius:8px; cursor:pointer;
+  background:linear-gradient(135deg, #35E2F5 0%, #22D3EE 45%, #0E9DB9 100%);
+  color:#03151E; font-size:15px; font-weight:600; letter-spacing:6px; text-indent:6px;
+  box-shadow:0 12px 28px rgba(34,211,238,.24);
+  transition:transform .18s, box-shadow .18s, filter .18s;
+}
+.login-btn:hover{ filter:brightness(1.06); box-shadow:0 14px 34px rgba(34,211,238,.34); transform:translateY(-1px); }
+.login-btn:active{ transform:none; }
+.login-btn .b-arrow{ width:16px; height:16px; text-indent:0; }
+.login-btn .spinner{
+  display:none; width:16px; height:16px; border-radius:50%;
+  border:2px solid rgba(3,21,30,.28); border-top-color:#03151E; animation:spin .7s linear infinite;
+}
+.login-btn.loading{ cursor:wait; filter:saturate(.9); }
+.login-btn.loading .spinner{ display:block; }
+.login-btn.loading .b-arrow{ display:none; }
+.login-btn[disabled]{ cursor:wait; }
+.guest-btn{
+  width:100%; height:38px; margin-top:10px; display:flex; align-items:center; justify-content:center; gap:7px;
+  border:1px dashed rgba(34,211,238,.28); border-radius:7px; background:rgba(34,211,238,.035);
+  color:var(--muted); font-size:12px; letter-spacing:.5px; transition:.2s;
+}
+.guest-btn:hover{ color:#CFFBFF; border-color:rgba(34,211,238,.55); background:rgba(34,211,238,.08); }
+.sec-div{ display:flex; align-items:center; gap:12px; margin:19px 0 12px; font-size:10px; color:var(--muted-2); letter-spacing:2px; }
+.sec-div::before, .sec-div::after{ content:""; flex:1; height:1px; background:linear-gradient(90deg, transparent, rgba(34,211,238,.20), transparent); }
+.demo-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:9px; }
+.demo-card{
+  position:relative; padding:9px 11px; border:1px solid rgba(34,211,238,.14); border-radius:7px;
+  background:rgba(4,18,31,.42); cursor:pointer; overflow:hidden; transition:.18s;
+}
+.demo-card::before{
+  content:""; position:absolute; left:0; top:9px; bottom:9px; width:2px; border-radius:2px;
+  background:var(--dc, var(--cyan)); opacity:.75;
+}
+.demo-card:hover{ border-color:rgba(34,211,238,.48); background:rgba(34,211,238,.07); transform:translateY(-1px); }
+.demo-card.picked{ border-color:rgba(34,211,238,.62); background:rgba(34,211,238,.11); box-shadow:inset 0 0 18px rgba(34,211,238,.10); }
+.demo-card .d-role{ display:flex; align-items:center; gap:6px; font-size:11.5px; font-weight:500; color:#E8F8FF; letter-spacing:.3px; }
+.demo-card .d-role i{ width:5px; height:5px; border-radius:50%; background:var(--dc, var(--cyan)); box-shadow:0 0 6px var(--dc, var(--cyan)); }
+.demo-card .d-acc{ margin-top:4px; font-size:10.5px; color:#8DEBFA; font-variant-numeric:tabular-nums; letter-spacing:.3px; }
+.demo-card .d-pwd{ margin-top:1px; font-size:9.5px; color:var(--muted-2); letter-spacing:.3px; }
+.card-foot{ margin-top:16px; padding-top:13px; border-top:1px solid rgba(34,211,238,.10); display:flex; flex-direction:column; gap:6px; font-size:10px; color:var(--muted-2); }
+.card-foot .cf-row{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.card-foot a{ color:rgba(34,211,238,.85); }
+.card-foot a:hover{ color:var(--cyan); text-decoration:underline; }
+.right-foot{
+  position:absolute; bottom:26px; left:0; right:0; z-index:2; text-align:center;
+  font-size:10px; color:var(--muted-2); letter-spacing:.9px;
+}
+
+/* =========================================================================
+   04 Toast / 动画 / 自适应
+   ========================================================================= */
+.toast-wrap{
+  position:absolute; right:30px; bottom:30px; z-index:300;
+  display:flex; flex-direction:column; align-items:flex-end; gap:9px; pointer-events:none;
+}
+.toast{
+  display:flex; align-items:flex-start; gap:9px; min-width:260px; max-width:440px;
+  padding:11px 14px; border-radius:8px; font-size:12.5px; color:var(--text);
+  background:rgba(6,24,38,.97); border:1px solid rgba(34,211,238,.32);
+  box-shadow:0 16px 40px rgba(0,0,0,.6);
+  animation:toastIn .26s cubic-bezier(.22,.61,.36,1);
+}
+.toast.out{ animation:toastOut .28s forwards; }
+.toast .t-ico{
+  width:18px; height:18px; flex:none; margin-top:1px; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:700;
+}
+.toast.success{ border-color:rgba(52,211,153,.42); }
+.toast.success .t-ico{ background:rgba(52,211,153,.16); color:var(--green); }
+.toast.warn{ border-color:rgba(245,158,11,.42); }
+.toast.warn .t-ico{ background:rgba(245,158,11,.16); color:var(--orange); }
+.toast.error{ border-color:rgba(239,68,68,.42); }
+.toast.error .t-ico{ background:rgba(239,68,68,.16); color:var(--red); }
+.toast.info{ border-color:rgba(34,211,238,.42); }
+.toast.info .t-ico{ background:rgba(34,211,238,.16); color:var(--cyan); }
+.toast .t-txt{ flex:1; line-height:1.55; }
+@keyframes toastIn{ from{ opacity:0; transform:translateX(28px); } to{ opacity:1; transform:none; } }
+@keyframes toastOut{ to{ opacity:0; transform:translateX(28px); } }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+@keyframes pulse{ 0%,100%{ opacity:1; } 50%{ opacity:.4; } }
+@keyframes shake{ 0%,100%{ transform:translateX(0); } 20%{ transform:translateX(-6px); } 40%{ transform:translateX(5px); } 60%{ transform:translateX(-4px); } 80%{ transform:translateX(3px); } }
+.shake{ animation:shake .42s; }
+</style>
+</head>
+<body>
+<!-- 内联图标 -->
+<svg style="display:none" aria-hidden="true">
+  <symbol id="i-wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 8.5c2 0 2-1.4 4-1.4s2 1.4 4 1.4 2-1.4 4-1.4 2 1.4 4 1.4 2-1.4 4-1.4"/><path d="M2.5 13c2 0 2-1.4 4-1.4s2 1.4 4 1.4 2-1.4 4-1.4 2 1.4 4 1.4 2-1.4 4-1.4"/><path d="M2.5 17.5c2 0 2-1.4 4-1.4s2 1.4 4 1.4 2-1.4 4-1.4 2 1.4 4 1.4 2-1.4 4-1.4"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M4 12h16"/></symbol>
+  <symbol id="i-cube" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.6 21 7.5v9L12 21.4 3 16.5v-9z"/><path d="M3 7.5l9 4.9 9-4.9M12 12.4v9"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 20 6v5.5c0 5-3.4 8.2-8 9.5-4.6-1.3-8-4.5-8-9.5V6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.8-3.6 3.8-5.6 7.5-5.6s6.7 2 7.5 5.6"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.1" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16"/><path d="M9.9 5.9A10.6 10.6 0 0 1 12 5.8c6 0 9.5 6.2 9.5 6.2a17.6 17.6 0 0 1-3.3 4M6.6 6.7C4.1 8.5 2.5 12 2.5 12S6 18.2 12 18.2c1.2 0 2.2-.2 3.2-.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4.5V11h-6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M14 6.5 19.5 12 14 17.5"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12.5h4l2.2-6 4.2 12 2.4-7.5 2.3 1.5h4"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+</svg>
+
+<div id="stage">
+  <!-- ============ 左：品牌与背景 ============ -->
+  <section class="login-left">
+    <canvas id="cvLogin"></canvas>
+    <div class="left-shade"></div>
+    <div class="left-content">
+      <div class="brand">
+        <div class="brand-name">水利工程智能巡检与数字孪生平台</div>
+        <div class="brand-latin">WATER CONSERVANCY · DIGITAL TWIN</div>
+      </div>
+
+      <div class="hero">
+        <span class="eyebrow"><i class="dot"></i>AI 病害识别 · 数字孪生一张图</span>
+        <h1>让每一处病害<br/><em>被看见</em>、被定位、被闭环</h1>
+        <p class="slogan">
+          以 <b>「AI 病害识别 + 数字孪生一张图」</b>为核心，让水利工程巡检从
+          <b>「人工看、纸质记」</b>升级为<b>「自动识、三维看、闭环管」</b>。
+        </p>
+        <div class="flow">
+          <span class="node">无人机采集</span><span class="arrow">→</span>
+          <span class="node">AI 识别</span><span class="arrow">→</span>
+          <span class="node">三维落点</span><span class="arrow">→</span>
+          <span class="node">人工复核</span><span class="arrow">→</span>
+          <span class="node">工单闭环</span>
+        </div>
+      </div>
+
+      <div class="sells">
+        <div class="sell">
+          <div class="s-ico"><svg><use href="#i-scan"/></svg></div>
+          <div class="s-val">92.4<small>%</small></div>
+          <div class="s-lab">综合识别准确率（目标 ≥90%）</div>
+          <div class="s-sub">裂缝召回 ≥90% · 单张 4K 推理 ≤2s</div>
+        </div>
+        <div class="sell">
+          <div class="s-ico" style="color:var(--green);background:rgba(52,211,153,.10);border-color:rgba(52,211,153,.26)"><svg><use href="#i-cube"/></svg></div>
+          <div class="s-val">LOD300<small>BIM</small></div>
+          <div class="s-lab">关键地标孪生精度</div>
+          <div class="s-sub">倾斜摄影 3–5cm · 首屏 ≤5s · 30FPS</div>
+        </div>
+        <div class="sell">
+          <div class="s-ico" style="color:var(--orange);background:rgba(245,158,11,.10);border-color:rgba(245,158,11,.26)"><svg><use href="#i-pulse"/></svg></div>
+          <div class="s-val">≤1<small>s</small></div>
+          <div class="s-lab">告警三维定位时延</div>
+          <div class="s-sub">IoT 延迟 ≤5s · 85 个监测测点</div>
+        </div>
+      </div>
+
+      <div class="left-foot">
+        <span><b>私有化部署</b></span><span class="sep"></span>
+        <span><b>等保二级</b></span><span class="sep"></span>
+        <span><b>CGCS2000 / 1985 国家高程基准</b></span><span class="sep"></span>
+        <span>系统 V1.0（演示）</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 右：登录卡 ============ -->
+  <section class="login-right">
+    <div class="right-top">
+      <span class="live-pill"><i class="dot"></i>私有化部署 · 运行正常</span>
+      <div class="right-clock">
+        <div class="rc-time num" id="rcTime">11:11:22</div>
+        <div class="rc-date" id="rcDate">2026-10-21 周三</div>
+      </div>
+    </div>
+
+    <div class="login-card">
+      <div class="card-head">
+        <div class="head-mark"><svg><use href="#i-shield"/></svg></div>
+        <div>
+          <h2>账号登录</h2>
+          <div class="sub">水利工程智能巡检与数字孪生平台</div>
+        </div>
+      </div>
+      <div class="role-chip" id="roleChip"><i></i><span id="roleChipTxt">已选择角色</span></div>
+
+      <form id="loginForm" autocomplete="off" novalidate>
+        <div class="field">
+          <label for="loginAccount">账号</label>
+          <div class="input-wrap" id="accWrap">
+            <svg class="f-ico"><use href="#i-user"/></svg>
+            <input id="loginAccount" type="text" placeholder="请输入账号（演示账号见下方）" maxlength="32" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="loginPassword">密码</label>
+          <div class="input-wrap" id="pwdWrap">
+            <svg class="f-ico"><use href="#i-lock"/></svg>
+            <input id="loginPassword" type="password" placeholder="请输入密码" maxlength="32" />
+            <button class="eye-btn" id="eyeBtn" type="button" title="显示密码"><svg><use href="#i-eye"/></svg></button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="loginCaptcha">图形验证码</label>
+          <div class="captcha-row">
+            <div class="input-wrap">
+              <svg class="f-ico"><use href="#i-shield"/></svg>
+              <input id="loginCaptcha" type="text" placeholder="请输入验证码" maxlength="4" />
+            </div>
+            <canvas class="captcha-canvas" id="captchaCanvas" width="244" height="92" title="点击刷新验证码"></canvas>
+            <button class="captcha-refresh" id="captchaRefresh" type="button" title="刷新验证码"><svg><use href="#i-refresh"/></svg></button>
+          </div>
+        </div>
+        <div class="form-row">
+          <label class="chk"><input type="checkbox" id="rememberMe" />记住我（仅演示，保存账号）</label>
+          <span class="forgot" id="forgotLink">忘记密码？</span>
+        </div>
+        <div class="hint" id="loginHint"></div>
+        <button class="login-btn" id="loginBtn" type="button">
+          <span class="spinner"></span><span class="btn-text">登 录</span>
+          <svg class="b-arrow"><use href="#i-arrow"/></svg>
+        </button>
+        <button class="guest-btn" id="guestBtn" type="button"><svg style="width:14px;height:14px"><use href="#i-eye"/></svg>免登录体验（以单位领导视角进入驾驶舱）</button>
+      </form>
+
+      <div class="sec-div">演示账号 · 点击自动填充</div>
+      <div class="demo-grid" id="demoGrid"></div>
+
+      <div class="card-foot">
+        <div class="cf-row">
+          <span>演示环境：数据为模拟数据，登录为前端模拟，不产生真实鉴权。</span>
+          <a href="user-admin.html">用户与权限管理演示 →</a>
+        </div>
+        <div class="cf-row">
+          <span>登录失败 5 次/分/IP 限流 · 审计日志保留 ≥6 个月</span>
+          <a href="index.html#dash">进入综合后台 →</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-foot">水利工程智能巡检与数字孪生平台 · 青岚水库首期示范 · 2026-10-21 ｜ 演示数据</div>
+  </section>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+  /* ---------------- 舞台缩放 ---------------- */
+  var stageEl = document.getElementById('stage');
+  function fitStage() {
+    var scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stageEl.style.transform = 'translate(-50%,-50%) scale(' + scale + ')';
+  }
+  window.addEventListener('resize', fitStage);
+  fitStage();
+
+  /* ---------------- Toast ---------------- */
+  var toastSeq = 0;
+  function toast(msg, type) {
+    type = type || 'info';
+    var wrap = $('#toastWrap');
+    var icons = { success: '✓', warn: '!', error: '✕', info: 'i' };
+    var box = document.createElement('div');
+    box.className = 'toast ' + type;
+    box.innerHTML = '<span class="t-ico">' + icons[type] + '</span><span class="t-txt">' + msg + '</span>';
+    wrap.appendChild(box);
+    toastSeq += 1;
+    setTimeout(function () {
+      box.classList.add('out');
+      setTimeout(function () { if (box.parentNode) { box.parentNode.removeChild(box); } }, 300);
+    }, 2400 + (toastSeq % 3) * 250);
+    while (wrap.children.length > 4) { wrap.removeChild(wrap.firstChild); }
+  }
+
+  /* ---------------- 时钟 ---------------- */
+  function tickClock() {
+    var d = new Date();
+    $('#rcTime').textContent = pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+    $('#rcDate').textContent = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + ' ' + WEEK[d.getDay()];
+  }
+  setInterval(tickClock, 1000);
+  tickClock();
+
+  /* ---------------- 演示账号 ---------------- */
+  var TARGET_NAME = {
+    'index.html#system': '系统管理（用户与权限）',
+    'index.html#inspect': '智能巡检 · 病害识别工作台',
+    'index.html#monitor': '监测预警',
+    'index.html#dash': '数字孪生驾驶舱',
+    'index.html#twin': '三维孪生场景'
+  };
+  var DEMO = [
+    { account: 'admin', pwd: 'admin123', role: '超级管理员', name: '系统管理员', dept: '信息科', desc: '全部权限 · 系统配置', scope: '全部工程', color: '#22D3EE', target: 'index.html#system' },
+    { account: 'manager', pwd: 'demo123', role: '工程管理员', name: '李建国', dept: '工程管理科', desc: '计划 · 复核 · 派单', scope: '青岚水库', color: '#F59E0B', target: 'index.html#inspect' },
+    { account: 'inspector', pwd: 'demo123', role: '巡检员（含飞手）', name: '王晓东', dept: '工程管理科', desc: '任务执行 · 影像采集', scope: '本人任务', color: '#34D399', target: 'index.html#inspect' },
+    { account: 'duty', pwd: 'demo123', role: '值班调度员', name: '张敏', dept: '调度中心', desc: '监测值守 · 告警处置', scope: '本单位', color: '#60A5FA', target: 'index.html#monitor' },
+    { account: 'leader', pwd: 'demo123', role: '单位领导', name: '刘志远', dept: '水库管理处', desc: '驾驶舱 · 报表 · 决策', scope: '本单位', color: '#A78BFA', target: 'index.html#dash' },
+    { account: 'expert', pwd: 'demo123', role: '只读专家 / 访客', name: '陈静', dept: '外部专家库', desc: '只读 · 字段脱敏', scope: '指定工程', color: '#8FA6BC', target: 'index.html#twin' }
+  ];
+  var ACCOUNTS = {};
+  DEMO.forEach(function (d) { ACCOUNTS[d.account] = d; });
+
+  function renderDemos() {
+    var host = $('#demoGrid');
+    if (!host) { return; }
+    host.innerHTML = DEMO.map(function (d) {
+      return '<div class="demo-card" data-acc="' + d.account + '" style="--dc:' + d.color + '">' +
+        '<div class="d-role"><i></i>' + d.role + '</div>' +
+        '<div class="d-acc">' + d.account + ' / ' + d.pwd + '</div>' +
+        '<div class="d-pwd">' + d.desc + '</div>' +
+        '</div>';
+    }).join('');
+    $$('#demoGrid .demo-card').forEach(function (card) {
+      card.addEventListener('click', function () {
+        fillAccount(card.getAttribute('data-acc'));
+      });
+    });
+  }
+
+  function fillAccount(acc, silent) {
+    var d = ACCOUNTS[acc];
+    if (!d) { return; }
+    $('#loginAccount').value = d.account;
+    $('#loginPassword').value = d.pwd;
+    $('#loginCaptcha').value = '';
+    clearFieldError();
+    setHint('');
+    $('#roleChipTxt').textContent = '已选择：' + d.role + ' · ' + d.name + ' · 数据范围 ' + d.scope + ' · 登录后进入「' + TARGET_NAME[d.target] + '」';
+    $('#roleChip').classList.add('show');
+    $$('#demoGrid .demo-card').forEach(function (c) {
+      c.classList.toggle('picked', c.getAttribute('data-acc') === acc);
+    });
+    refreshCaptcha();
+    if (!silent) {
+      toast('已填充演示账号：' + d.role + '（' + d.account + ' / ' + d.pwd + '）', 'info');
+    }
+  }
+
+  /* ---------------- 图形验证码 ---------------- */
+  var captchaCode = '';
+  var CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var captchaColors = ['#9FF6FF', '#5EEAD4', '#7DD3FC', '#B6FDFF'];
+  function refreshCaptcha() {
+    var code = '';
+    for (var i = 0; i < 4; i += 1) {
+      code += CODE_CHARS.charAt(Math.floor(Math.random() * CODE_CHARS.length));
+    }
+    captchaCode = code;
+    drawCaptcha(code);
+  }
+  function drawCaptcha(code) {
+    var cv = $('#captchaCanvas');
+    if (!cv) { return; }
+    var ctx = cv.getContext('2d');
+    var w = cv.width, h = cv.height;
+    var g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#07202F');
+    g.addColorStop(1, '#0B2B3E');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    for (var i = 0; i < 7; i += 1) {
+      ctx.strokeStyle = 'rgba(34,211,238,' + (0.07 + Math.random() * 0.13).toFixed(2) + ')';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      var x1 = Math.random() * w, y1 = Math.random() * h;
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x1 + (Math.random() - 0.5) * 150, y1 + (Math.random() - 0.5) * 70);
+      ctx.stroke();
+    }
+    for (var j = 0; j < 34; j += 1) {
+      ctx.fillStyle = 'rgba(143,166,188,' + (0.12 + Math.random() * 0.22).toFixed(2) + ')';
+      ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (var k = 0; k < code.length; k += 1) {
+      ctx.save();
+      var x = w * (0.155 + k * 0.225) + (Math.random() - 0.5) * 8;
+      var y = h * 0.53 + (Math.random() - 0.5) * 10;
+      ctx.translate(x, y);
+      ctx.rotate((Math.random() - 0.5) * 0.34);
+      ctx.font = 'bold ' + (36 + Math.floor(Math.random() * 6)) + 'px "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = captchaColors[k % captchaColors.length];
+      ctx.shadowColor = 'rgba(34,211,238,.55)';
+      ctx.shadowBlur = 8;
+      ctx.fillText(code.charAt(k), 0, 0);
+      ctx.shadowBlur = 0;
+      ctx.restore();
+    }
+  }
+
+  /* ---------------- 登录校验 ---------------- */
+  function setHint(msg) {
+    var el = $('#loginHint');
+    el.textContent = msg || '';
+    el.classList.toggle('show', !!msg);
+  }
+  function clearFieldError() {
+    ['#accWrap', '#pwdWrap'].forEach(function (sel) {
+      var el = $(sel);
+      if (el) { el.classList.remove('error', 'shake'); }
+    });
+  }
+  function markError(wrapSel) {
+    var el = $(wrapSel);
+    if (!el) { return; }
+    el.classList.remove('shake');
+    void el.offsetWidth;
+    el.classList.add('error', 'shake');
+    setTimeout(function () { el.classList.remove('shake'); }, 480);
+  }
+  var submitting = false;
+  function doLogin() {
+    if (submitting) { return; }
+    var acc = $('#loginAccount').value.trim();
+    var pwd = $('#loginPassword').value;
+    var code = $('#loginCaptcha').value.trim();
+    clearFieldError();
+    setHint('');
+    if (!acc) {
+      markError('#accWrap');
+      setHint('请输入账号（演示环境请使用下方演示账号）');
+      toast('请输入账号', 'warn');
+      $('#loginAccount').focus();
+      return;
+    }
+    if (!pwd) {
+      markError('#pwdWrap');
+      setHint('请输入密码');
+      toast('请输入密码', 'warn');
+      $('#loginPassword').focus();
+      return;
+    }
+    if (!code) {
+      setHint('请输入图形验证码');
+      toast('请输入图形验证码', 'warn');
+      $('#loginCaptcha').focus();
+      return;
+    }
+    if (code.toUpperCase() !== captchaCode) {
+      setHint('图形验证码错误，已刷新验证码，请重新输入');
+      refreshCaptcha();
+      $('#loginCaptcha').value = '';
+      toast('图形验证码错误', 'error');
+      return;
+    }
+    var demo = ACCOUNTS[acc];
+    if (!demo) {
+      setHint('账号不存在：演示环境仅支持下方 6 个演示账号');
+      refreshCaptcha();
+      toast('账号或密码错误，请使用演示账号', 'error');
+      return;
+    }
+    if (demo.pwd !== pwd) {
+      setHint('密码错误：' + demo.role + ' 的演示密码为 ' + demo.pwd);
+      refreshCaptcha();
+      toast('密码错误，请使用演示密码', 'error');
+      return;
+    }
+    submitLogin(demo);
+  }
+  function submitLogin(demo) {
+    submitting = true;
+    var btn = $('#loginBtn');
+    btn.classList.add('loading');
+    btn.disabled = true;
+    btn.querySelector('.btn-text').textContent = '登录中…';
+    setHint('');
+    if ($('#rememberMe').checked) {
+      try { localStorage.setItem('hc_remember', demo.account); } catch (e) { /* file:// 忽略 */ }
+    } else {
+      try { localStorage.removeItem('hc_remember'); } catch (e) { /* ignore */ }
+    }
+    toast('登录成功：' + demo.role + '「' + demo.name + '」· 正在进入' + TARGET_NAME[demo.target], 'success');
+    setTimeout(function () {
+      window.location.href = demo.target;
+    }, 1000);
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+  function bindEvents() {
+    var accInput = $('#loginAccount');
+    var pwdInput = $('#loginPassword');
+    var eyeBtn = $('#eyeBtn');
+    var loginBtn = $('#loginBtn');
+    var captchaInput = $('#loginCaptcha');
+
+    accInput.addEventListener('input', function () {
+      $('#loginAccount').parentNode.classList.remove('error');
+      setHint('');
+    });
+    pwdInput.addEventListener('input', function () {
+      $('#loginPassword').parentNode.classList.remove('error');
+      setHint('');
+    });
+    captchaInput.addEventListener('input', function () { setHint(''); });
+    accInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { doLogin(); } });
+    pwdInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { doLogin(); } });
+    captchaInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { doLogin(); } });
+    loginBtn.addEventListener('click', doLogin);
+
+    eyeBtn.addEventListener('click', function () {
+      var show = pwdInput.type === 'password';
+      pwdInput.type = show ? 'text' : 'password';
+      eyeBtn.innerHTML = '<svg><use href="' + (show ? '#i-eye-off' : '#i-eye') + '"/></svg>';
+      eyeBtn.title = show ? '隐藏密码' : '显示密码';
+      pwdInput.focus();
+    });
+
+    $('#captchaCanvas').addEventListener('click', function () {
+      refreshCaptcha();
+      toast('验证码已刷新', 'info');
+    });
+    $('#captchaRefresh').addEventListener('click', function () {
+      refreshCaptcha();
+    });
+    $('#forgotLink').addEventListener('click', function () {
+      toast('请联系单位管理员重置密码；演示环境请直接使用下方演示账号', 'info');
+    });
+    $('#guestBtn').addEventListener('click', function () {
+      toast('免登录体验：以单位领导视角进入数字孪生驾驶舱（演示模式）', 'success');
+      $('#demoGrid').classList.add('fade');
+      setTimeout(function () { window.location.href = 'index.html#dash'; }, 700);
+    });
+    $('#loginForm').addEventListener('submit', function (e) { e.preventDefault(); });
+  }
+
+  /* ---------------- Canvas 水库夜景背景 ---------------- */
+  var bg = { cv: null, ctx: null, dpr: 1, W: 1080, H: 1080, t: 0, last: 0, stars: [], particles: [] };
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function initBg() {
+    bg.cv = $('#cvLogin');
+    if (!bg.cv) { return; }
+    bg.ctx = bg.cv.getContext('2d');
+    bg.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    bg.W = 1080; bg.H = 1080;
+    bg.cv.width = Math.round(bg.W * bg.dpr);
+    bg.cv.height = Math.round(bg.H * bg.dpr);
+    var rnd = mulberry32(20261021);
+    for (var i = 0; i < 90; i += 1) {
+      bg.stars.push({ x: rnd(), y: rnd() * 0.38, r: 0.3 + rnd() * 1.2, a: 0.15 + rnd() * 0.45, ph: rnd() * 6.28 });
+    }
+    for (var j = 0; j < 34; j += 1) {
+      bg.particles.push({ x: rnd() * bg.W, y: rnd() * bg.H, r: 0.8 + rnd() * 2, sp: 4 + rnd() * 12, ph: rnd() * 6.28, a: 0.12 + rnd() * 0.35 });
+    }
+    requestAnimationFrame(loopBg);
+  }
+  function loopBg(ts) {
+    requestAnimationFrame(loopBg);
+    if (document.hidden) { return; }
+    if (ts - bg.last < 33) { return; }
+    bg.last = ts;
+    bg.t = ts / 1000;
+    drawBg(bg.t, ts);
+  }
+  function drawBg(t) {
+    var ctx = bg.ctx, W = bg.W, H = bg.H;
+    if (!ctx) { return; }
+    ctx.setTransform(bg.dpr, 0, 0, bg.dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    var HOR = H * 0.44;
+    /* 天空 */
+    var sky = ctx.createLinearGradient(0, 0, 0, HOR + 40);
+    sky.addColorStop(0, '#030E17');
+    sky.addColorStop(0.55, '#061B2A');
+    sky.addColorStop(1, '#0A3448');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, HOR + 44);
+    /* 星 */
+    for (var i = 0; i < bg.stars.length; i += 1) {
+      var s = bg.stars[i];
+      ctx.globalAlpha = s.a * (0.55 + 0.45 * Math.sin(t * 1.1 + s.ph));
+      ctx.fillStyle = '#BFEFFF';
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    /* 月晕 */
+    var moon = ctx.createRadialGradient(W * 0.82, H * 0.16, 4, W * 0.82, H * 0.16, 200);
+    moon.addColorStop(0, 'rgba(180,240,255,.30)');
+    moon.addColorStop(0.4, 'rgba(34,211,238,.08)');
+    moon.addColorStop(1, 'rgba(34,211,238,0)');
+    ctx.fillStyle = moon;
+    ctx.fillRect(W * 0.82 - 200, H * 0.16 - 200, 400, 400);
+    /* 远山 */
+    function ridge(baseY, amp, freq, phase, color) {
+      ctx.beginPath();
+      ctx.moveTo(-20, baseY + 40);
+      for (var x = -20; x <= W + 20; x += 12) {
+        var y = baseY - amp - Math.sin(x * freq + phase) * amp * 0.8 - Math.sin(x * freq * 2.6 + phase * 1.6) * amp * 0.4;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W + 20, baseY + 40);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    ridge(HOR + 4, H * 0.048, 0.0040, 1.2, '#082334');
+    ridge(HOR + 9, H * 0.034, 0.0054, 2.8, '#0A2B3F');
+    ridge(HOR + 13, H * 0.021, 0.0076, 4.4, '#0D354A');
+    /* 水面 */
+    var wg = ctx.createLinearGradient(0, HOR, 0, H * 0.72);
+    wg.addColorStop(0, 'rgba(15,74,94,.72)');
+    wg.addColorStop(0.55, 'rgba(8,46,62,.85)');
+    wg.addColorStop(1, 'rgba(4,20,30,.95)');
+    ctx.fillStyle = wg;
+    ctx.fillRect(0, HOR, W, H * 0.72 - HOR);
+    for (var w = 0; w < 6; w += 1) {
+      var wy = HOR + 12 + w * ((H * 0.72 - HOR) / 6);
+      ctx.beginPath();
+      for (var x2 = 0; x2 <= W + 6; x2 += 6) {
+        var yy = wy + Math.sin(x2 * (0.010 + w * 0.0015) + t * (0.5 + w * 0.12) + w * 1.6) * (1.2 + w * 0.4);
+        if (x2 === 0) { ctx.moveTo(x2, yy); } else { ctx.lineTo(x2, yy); }
+      }
+      ctx.strokeStyle = 'rgba(140,240,255,' + (0.05 + w * 0.03).toFixed(2) + ')';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    /* 主坝 */
+    var crestL = W * 0.33, crestR = W * 0.79, crestY = H * 0.575;
+    var baseL = W * 0.26, baseR = W * 0.87, baseY = H * 0.755;
+    var dg = ctx.createLinearGradient(0, crestY, 0, baseY);
+    dg.addColorStop(0, '#26495B');
+    dg.addColorStop(0.5, '#1B3A4A');
+    dg.addColorStop(1, '#102A38');
+    ctx.beginPath();
+    ctx.moveTo(crestL, crestY);
+    ctx.lineTo(crestR, crestY);
+    ctx.lineTo(baseR, baseY);
+    ctx.lineTo(baseL, baseY);
+    ctx.closePath();
+    ctx.fillStyle = dg;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(34,211,238,.22)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    /* 坝顶道路与灯 */
+    ctx.fillStyle = '#3F6072';
+    ctx.fillRect(crestL, crestY - 12, crestR - crestL, 12);
+    ctx.strokeStyle = 'rgba(190,240,255,.38)';
+    ctx.beginPath();
+    ctx.moveTo(crestL, crestY - 12);
+    ctx.lineTo(crestR, crestY - 12);
+    ctx.stroke();
+    for (var l = 0; l < 16; l += 1) {
+      var lx = crestL + (crestR - crestL) * (l / 15);
+      var glow = 0.55 + 0.45 * Math.sin(t * 1.6 + l * 0.7);
+      ctx.beginPath();
+      ctx.arc(lx, crestY - 14, 1.8, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(245,200,120,' + (0.5 * glow).toFixed(2) + ')';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(lx, crestY - 14, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(245,190,110,' + (0.10 * glow).toFixed(2) + ')';
+      ctx.fill();
+    }
+    /* 坝坡纹理 */
+    var rnd2 = mulberry32(881);
+    for (var k = 0; k < 46; k += 1) {
+      var tx = crestL + rnd2() * (crestR - crestL);
+      var ty = crestY + rnd2() * (baseY - crestY);
+      ctx.strokeStyle = 'rgba(160,220,215,' + (0.04 + rnd2() * 0.05).toFixed(2) + ')';
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(tx + 4, ty + 8);
+      ctx.stroke();
+    }
+    /* 马道 */
+    var bermY = crestY + (baseY - crestY) * 0.5;
+    ctx.strokeStyle = 'rgba(210,240,250,.16)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(crestL - (crestL - baseL) * 0.5, bermY);
+    ctx.lineTo(crestR + (baseR - crestR) * 0.5, bermY);
+    ctx.stroke();
+    /* 溢洪道 */
+    var spL = W * 0.79, spR = W * 0.90;
+    ctx.beginPath();
+    ctx.moveTo(spL, crestY);
+    ctx.lineTo(spR, crestY);
+    ctx.lineTo(W * 0.955, H * 0.80);
+    ctx.lineTo(W * 0.845, H * 0.815);
+    ctx.closePath();
+    ctx.fillStyle = '#1B3443';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(34,211,238,.26)';
+    ctx.stroke();
+    for (var g3 = 0; g3 < 3; g3 += 1) {
+      var gx = spL + (spR - spL) * (g3 / 3) + (spR - spL) * 0.05;
+      var gw = (spR - spL) / 3 * 0.66;
+      ctx.fillStyle = 'rgba(12,36,48,.96)';
+      ctx.fillRect(gx, crestY - 30, gw, 30);
+      ctx.strokeStyle = 'rgba(34,211,238,.5)';
+      ctx.lineWidth = 1.2;
+      ctx.strokeRect(gx, crestY - 30, gw, 30);
+      ctx.fillStyle = 'rgba(180,250,255,.14)';
+      ctx.fillRect(gx + gw * 0.2, crestY - 30, gw * 0.22, 30);
+    }
+    /* 泄流水舌 */
+    for (var f2 = 0; f2 < 3; f2 += 1) {
+      var fx = spL + (spR - spL) * (f2 / 3) + (spR - spL) * 0.11;
+      var fw = (spR - spL) * 0.09;
+      var flow = ctx.createLinearGradient(0, crestY, 0, H * 0.80);
+      flow.addColorStop(0, 'rgba(200,252,255,.34)');
+      flow.addColorStop(0.6, 'rgba(120,230,250,.12)');
+      flow.addColorStop(1, 'rgba(34,211,238,.02)');
+      ctx.fillStyle = flow;
+      ctx.beginPath();
+      ctx.moveTo(fx, crestY);
+      ctx.lineTo(fx + fw, crestY);
+      ctx.lineTo(fx + fw + 5, H * 0.80);
+      ctx.lineTo(fx + 1, H * 0.805);
+      ctx.closePath();
+      ctx.fill();
+    }
+    /* 电站 / 管理房 */
+    ctx.fillStyle = 'rgba(40,66,80,.95)';
+    ctx.fillRect(W * 0.235, H * 0.745, W * 0.085, H * 0.042);
+    ctx.fillStyle = '#4E7285';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.228, H * 0.745);
+    ctx.lineTo(W * 0.278, H * 0.723);
+    ctx.lineTo(W * 0.328, H * 0.745);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(245,158,11,.40)';
+    ctx.fillRect(W * 0.252, H * 0.756, W * 0.012, H * 0.014);
+    ctx.fillRect(W * 0.276, H * 0.756, W * 0.012, H * 0.014);
+    /* 前场网格 */
+    ctx.strokeStyle = 'rgba(34,211,238,.035)';
+    ctx.lineWidth = 1;
+    for (var gl = 1; gl < 9; gl += 1) {
+      var gy = HOR + (H - HOR) * (gl / 9);
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(W, gy);
+      ctx.stroke();
+    }
+    var vpX = W * 0.5;
+    for (var vl = 0; vl <= 12; vl += 1) {
+      var bx = W * (vl / 12);
+      ctx.beginPath();
+      ctx.moveTo(vpX + (bx - vpX) * 0.05, HOR);
+      ctx.lineTo(bx, H);
+      ctx.stroke();
+    }
+    /* 飞升粒子 */
+    for (var pi = 0; pi < bg.particles.length; pi += 1) {
+      var pt = bg.particles[pi];
+      pt.y -= pt.sp / 30;
+      if (pt.y < -10) { pt.y = H + 10; }
+      var alp = pt.a * (0.5 + 0.5 * Math.sin(t * 1.3 + pt.ph));
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(140,240,255,' + alp.toFixed(2) + ')';
+      ctx.fill();
+    }
+    /* 扫描光带 */
+    var scanY = (t * 26) % (H * 0.55) + H * 0.42;
+    var scan = ctx.createLinearGradient(0, scanY - 30, 0, scanY + 30);
+    scan.addColorStop(0, 'rgba(34,211,238,0)');
+    scan.addColorStop(0.5, 'rgba(34,211,238,.05)');
+    scan.addColorStop(1, 'rgba(34,211,238,0)');
+    ctx.fillStyle = scan;
+    ctx.fillRect(0, scanY - 30, W, 60);
+    /* 暗角 */
+    var vg = ctx.createRadialGradient(W * 0.5, H * 0.45, H * 0.25, W * 0.5, H * 0.45, H * 0.85);
+    vg.addColorStop(0, 'rgba(4,18,31,0)');
+    vg.addColorStop(1, 'rgba(4,18,31,.62)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  /* ---------------- 初始化 ---------------- */
+  function restoreRemembered() {
+    var acc = '';
+    try { acc = localStorage.getItem('hc_remember') || ''; } catch (e) { acc = ''; }
+    if (acc && ACCOUNTS[acc]) {
+      $('#loginAccount').value = acc;
+      $('#rememberMe').checked = true;
+      var d = ACCOUNTS[acc];
+      $('#roleChipTxt').textContent = '上次登录：' + d.role + '（' + acc + '）· 请输入密码与验证码';
+      $('#roleChip').classList.add('show');
+    }
+  }
+
+  renderDemos();
+  bindEvents();
+  refreshCaptcha();
+  restoreRemembered();
+  initBg();
+  setTimeout(function () {
+    toast('演示环境：点击下方 6 个演示账号即可自动填充并登录', 'info');
+  }, 900);
+
+  /* 方便评审：URL 带 ?account=manager 时自动填充 */
+  var qs = window.location.search.replace('?', '').split('&');
+  qs.forEach(function (kv) {
+    var pair = kv.split('=');
+    if (pair[0] === 'account' && ACCOUNTS[pair[1]]) {
+      fillAccount(pair[1], true);
+    }
+  });
+})();
+</script>
+</body>
+</html>

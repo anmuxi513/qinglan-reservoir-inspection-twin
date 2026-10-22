@@ -1,0 +1,35 @@
+# build
+server/target/
+web/dist/
+web/node_modules/
+server/uploads/
+scripts/.capture-profile/
+
+# env / secrets
+.env
+deploy/.env
+*.local
+
+# runtime
+*.log
+
+# ide
+.idea/
+*.iml
+.vscode/
+
+# os
+Thumbs.db
+.DS_Store
+
+# runtime db
+server/data/
+
+# python
+ai/logs/
+integration/dji/logs/
+**/__pycache__/
+
+# capture profiles
+scripts/.*profile/
+scripts/.*-profile/

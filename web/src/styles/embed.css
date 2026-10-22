@@ -1,0 +1,31 @@
+/* 大屏 iframe 嵌入模式：只保留三维画布，隐藏各页自身的工具栏/侧栏 */
+body.embed-mode { background: #02101f; overflow: hidden; }
+body.embed-mode .stage-hud,
+body.embed-mode .cesium-viewer-bottom { display:none !important; }
+body.embed-mode .twin-legend,
+body.embed-mode .twin-hint,
+body.embed-mode .twin-bottom,
+body.embed-mode .twin-toolbar,
+body.embed-mode .twin-left,
+body.embed-mode .twin-right,
+body.embed-mode .twin-footer,
+body.embed-mode .twin-toolbar * ,
+body.embed-mode .cz-toolbar,
+body.embed-mode .cz-panel,
+body.embed-mode .cz-legend,
+body.embed-mode .cz-top-right,
+body.embed-mode .cz-loading,
+body.embed-mode .cz-error,
+body.embed-mode .vr-top,
+body.embed-mode .vr-status,
+body.embed-mode .vr-scenes,
+body.embed-mode .vr-hint,
+body.embed-mode .vr-xr-slot,
+body.embed-mode .vr-card { display: none !important; }
+body.embed-mode .twin-root,
+body.embed-mode .cesium-root,
+body.embed-mode .vr-page { height: 100vh !important; width: 100vw !important; }
+body.embed-mode .twin-body { flex: 1 !important; min-height: 0 !important; }
+body.embed-mode .twin-body > .twin-canvas-wrap,
+body.embed-mode .cz-stage { flex: 1 !important; min-height: 0 !important; }
+body.embed-mode .vr-stage { inset: 0 !important; }

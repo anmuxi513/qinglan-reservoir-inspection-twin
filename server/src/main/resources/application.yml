@@ -1,0 +1,67 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+
+spring:
+  application:
+    name: hydro-inspect-backend
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 50MB
+      max-request-size: 200MB
+  jackson:
+    time-zone: Asia/Shanghai
+    date-format: yyyy-MM-dd HH:mm:ss
+
+  # 默认 H2 文件库（零依赖，数据在 server/data/hydro-inspect.*；切换 MySQL 用 --spring.profiles.active=mysql）
+  datasource:
+    url: jdbc:h2:file:./data/hydro-inspect;MODE=MySQL;DATABASE_TO_LOWER=TRUE;AUTO_SERVER=TRUE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema-h2.sql
+      continue-on-error: false
+  h2:
+    console:
+      enabled: false
+
+# 持久化（DataStore -> DB 全量刷新；H2/MySQL 通用）
+persistence:
+  enabled: ${PERSISTENCE_ENABLED:true}
+  flush-interval-ms: ${PERSISTENCE_FLUSH_INTERVAL_MS:3000}
+
+integration:
+  ai:
+    base-url: ${AI_SERVICE_URL:http://127.0.0.1:8100}
+  dji:
+    base-url: ${DJI_BRIDGE_URL:http://127.0.0.1:8101}
+    token: ${DJI_BRIDGE_TOKEN:dji-dev-token}
+
+app:
+  self-base-url: ${APP_SELF_BASE_URL:http://127.0.0.1:8080}
+  # 演示模式：关闭登录/权限校验（生产置为 true）
+  auth:
+    enabled: ${AUTH_ENABLED:false}
+  upload-dir: uploads
+  token-header: Authorization
+
+# Optional remote AI (FastAPI service in ai/). Default disabled: the server then uses the
+# built-in mock, so it runs without the AI module. Enable via env AI_REMOTE_ENABLED=true.
+ai:
+  remote:
+    enabled: ${AI_REMOTE_ENABLED:true}
+    base-url: ${AI_REMOTE_BASE_URL:http://localhost:8100}
+
+logging:
+  level:
+    root: INFO
+    com.hydro.inspect: INFO

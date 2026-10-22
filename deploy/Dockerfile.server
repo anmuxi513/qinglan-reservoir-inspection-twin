@@ -1,0 +1,20 @@
+# server/Dockerfile 在 deploy/ 下，构建上下文为仓库根目录
+# docker build -f deploy/Dockerfile.server -t hydro-inspect/server .
+FROM maven:3.9.9-eclipse-temurin-8 AS build
+WORKDIR /build
+COPY server/pom.xml ./pom.xml
+RUN mvn -q -DskipTests dependency:go-offline || true
+COPY server/src ./src
+RUN mvn -q -DskipTests package
+
+FROM eclipse-temurin:8-jre
+ENV TZ=Asia/Shanghai \
+    JAVA_TOOL_OPTIONS="-Dfile.encoding=UTF-8"
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+RUN mkdir -p /app/uploads
+COPY --from=build /build/target/*.jar /app/app.jar
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]

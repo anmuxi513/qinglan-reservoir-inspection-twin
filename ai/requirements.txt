@@ -1,0 +1,10 @@
+# 平台 · AI 推理服务依赖（Python 3.10+，MVP 已在 3.12.10 验证）
+# 安装：python -m pip install -r requirements.txt
+fastapi>=0.115,<1.0
+uvicorn[standard]>=0.30,<1.0
+pydantic>=2.7,<3.0
+# 真实图像检测（task-22）：OpenCV 传统 CV + 图像读取
+opencv-python-headless>=4.8,<5.0
+numpy>=1.24,<3.0
+pillow>=10.0,<13.0
+requests>=2.28,<3.0

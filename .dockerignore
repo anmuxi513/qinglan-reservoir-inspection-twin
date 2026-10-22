@@ -1,0 +1,14 @@
+# 部署构建上下文排除项（docker build 使用仓库根目录作为 context）
+.git
+.gitignore
+**/node_modules
+**/target
+**/dist
+docs
+design
+tests
+scripts
+data
+*.log
+*.md
+!deploy/README.md
