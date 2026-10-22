@@ -358,9 +358,9 @@ function setItemRef(id, el) {
 
 async function initScene() {
   scene.value = new DamScene(stageRef.value, {
-    onHoverDefect: (d, pos) => notifyParent('scene-marker-hover', { marker: d || null, x: pos ? pos.x : 0, y: pos ? pos.y : 0 }),
+    onHoverDefect: (d, pos) => notifyParent('scene-marker-hover', { marker: markerPayload(d), x: pos ? pos.x : 0, y: pos ? pos.y : 0 }),
     onSelectDefect: (id, d) => {
-      notifyParent('scene-marker-click', { id, marker: d })
+      notifyParent('scene-marker-click', { id, marker: markerPayload(d) })
       selectDefect(id, { fromScene: true })
     },
     onSelectLandmark: (lm) => selectLandmark(lm),
@@ -410,9 +410,20 @@ async function loadData() {
   }
 }
 
+function markerPayload(d) {
+  if (!d) return null
+  return {
+    id: d.id, code: d.code, category: d.category, categoryName: d.categoryName,
+    level: d.level, status: d.status, part: d.part, station: d.station,
+    confidence: d.confidence, foundTime: d.foundTime, imageUrl: d.imageUrl,
+    size: d.size ? { lengthMm: d.size.lengthMm, widthMm: d.size.widthMm } : null,
+    aiAdvice: d.aiAdvice
+  }
+}
+
 function notifyParent(type, payload) {
   if (window.parent && window.parent !== window) {
-    window.parent.postMessage(Object.assign({ type }, payload || {}), '*')
+    window.parent.postMessage(JSON.parse(JSON.stringify(Object.assign({ type }, payload || {}))), '*')
   }
 }
 

@@ -72,7 +72,8 @@ const xrSlot = ref(null)
 const pano = shallowRef(null)
 const stereo = ref(false)
 const fullscreen = ref(false)
-const autoRotate = ref(true)
+const isEmbedded = new URLSearchParams(window.location.search).has('embed')
+const autoRotate = ref(!isEmbedded)
 const xrText = ref('检测中…')
 const xrReady = ref(false)
 const hotspots = ref([])
@@ -100,9 +101,19 @@ function normalize(list) {
   return (list || []).map((d) => ({ ...d, id: d.id || d.code, name: d.code || d.categoryName || '病害热点' }))
 }
 
+function markerPayload(item) {
+  if (!item) return null
+  return {
+    id: item.id, code: item.code || item.name, category: item.category, categoryName: item.categoryName,
+    level: item.level, status: item.status, part: item.part, station: item.station,
+    confidence: item.confidence, foundTime: item.foundTime, imageUrl: item.imageUrl,
+    size: item.size || null, aiAdvice: item.aiAdvice
+  }
+}
+
 function notifyParent(type, payload) {
   if (window.parent && window.parent !== window) {
-    window.parent.postMessage(Object.assign({ type }, payload || {}), '*')
+    window.parent.postMessage(JSON.parse(JSON.stringify(Object.assign({ type }, payload || {}))), '*')
   }
 }
 
@@ -177,9 +188,9 @@ onMounted(async () => {
   } catch (e) { /* 后端不可达时用演示热点 */ }
   hotspots.value = normalize(items)
   pano.value = new PanoramaScene(stage.value, {
-    onHotspotHover: (item, pos) => notifyParent('scene-marker-hover', { marker: item || null, x: pos ? pos.x : 0, y: pos ? pos.y : 0 }),
+    onHotspotHover: (item, pos) => notifyParent('scene-marker-hover', { marker: markerPayload(item), x: pos ? pos.x : 0, y: pos ? pos.y : 0 }),
     onHotspot: (item) => {
-      notifyParent('scene-marker-click', { id: item.id, marker: item })
+      notifyParent('scene-marker-click', { id: item.id, marker: markerPayload(item) })
       selected.value = item
     },
   })
@@ -187,9 +198,9 @@ onMounted(async () => {
     panoramaUrl: '/panorama/shudu-lake-360.jpg',
   })
   pano.value.setStereo(false)
-  pano.value.autoRotate = true
+  pano.value.autoRotate = !isEmbedded
   stereo.value = false
-  autoRotate.value = true
+  autoRotate.value = !isEmbedded
   xrReady.value = await pano.value.enableXR(xrSlot.value)
   if (!xrReady.value) await detectXR()
   fpsTimer = setInterval(() => {

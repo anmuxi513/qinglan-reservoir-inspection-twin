@@ -388,6 +388,17 @@ function renderDefectEntities() {
         disableDepthTestDistance: Number.POSITIVE_INFINITY,
         scaleByDistance: new Cesium.NearFarScalar(300, 1.6, 4000, 0.7),
       },
+      label: {
+        text: d.code || '',
+        font: '500 9px "Microsoft YaHei", sans-serif',
+        fillColor: Cesium.Color.fromCssColorString('#e9f7fb'),
+        showBackground: true,
+        backgroundColor: Cesium.Color.fromCssColorString('#07121a').withAlpha(0.78),
+        backgroundPadding: new Cesium.Cartesian2(6, 3),
+        pixelOffset: new Cesium.Cartesian2(0, -18),
+        scaleByDistance: new Cesium.NearFarScalar(300, 1, 4000, 0.7),
+        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+      },
       properties: { defectId: d.id, code: d.code, level: d.level },
     })
     entity.show = showDefects.value
@@ -395,9 +406,20 @@ function renderDefectEntities() {
   })
 }
 
+function markerPayload(d) {
+  if (!d) return null;
+  return {
+    id: d.id, code: d.code, category: d.category, categoryName: d.categoryName,
+    level: d.level, status: d.status, part: d.part, station: d.station,
+    confidence: d.confidence, foundTime: d.foundTime, imageUrl: d.imageUrl,
+    size: d.size ? { lengthMm: d.size.lengthMm, widthMm: d.size.widthMm } : null,
+    aiAdvice: d.aiAdvice
+  };
+}
+
 function postSceneMarker(type, payload) {
   if (window.parent && window.parent !== window) {
-    window.parent.postMessage(Object.assign({ type }, payload || {}), '*')
+    window.parent.postMessage(JSON.parse(JSON.stringify(Object.assign({ type }, payload || {}))), '*')
   }
 }
 
@@ -421,7 +443,7 @@ function onHover(movement) {
   if (String(id) === String(lastHoverDefectId)) return;
   lastHoverDefectId = id;
   postSceneMarker('scene-marker-hover', {
-    marker: defect || null,
+    marker: markerPayload(defect),
     x: movement.endPosition.x,
     y: movement.endPosition.y,
   });
@@ -434,7 +456,7 @@ function onPick(movement) {
     const id = picked.id.id
     if (typeof id === 'string' && id.indexOf('defect-') === 0) {
       const defId = id.slice('defect-'.length)
-      postSceneMarker('scene-marker-click', { id: defId, marker: defectFromPick(picked) })
+      postSceneMarker('scene-marker-click', { id: defId, marker: markerPayload(defectFromPick(picked)) })
       openDefect(defId)
       return
     }

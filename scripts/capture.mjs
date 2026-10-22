@@ -55,7 +55,7 @@ const expr = "localStorage.setItem('hc_token', " + JSON.stringify(token) + "); l
 await send('Runtime.evaluate', { expression: expr, returnByValue: true });
 await send('Runtime.evaluate', { expression: "localStorage.setItem('hydro-theme','light'); document.documentElement.classList.remove('dark');", returnByValue: true });
 for (const page of PAGES) {
-  let route = page === 'inspection-detail' ? 'inspection' : page === 'cesium-globe' ? 'cesium' : page === 'ai-service-demo' ? 'ai-service' : page === 'dji-bridge-demo' ? 'dji-bridge' : page === 'dashboard-cesium' || page === 'dashboard-vr' || page === 'dashboard-admin' || page === 'dashboard-layers' || page === 'dashboard-scan' || page === 'dashboard-date' || page === 'dashboard-range' || page === 'dashboard-tip' || page === 'dashboard-probe' || page === 'dashboard-hover' || page === 'dashboard-click' ? 'dashboard' : page === 'inspection-dark' || page === 'inspection-settings' || page === 'inspection-profile' || page === 'inspection-collapsed' || page === 'inspection-create' || page === 'inspection-settings-dark' ? 'inspection' : page;
+  let route = page === 'inspection-detail' ? 'inspection' : page === 'cesium-globe' ? 'cesium' : page === 'ai-service-demo' ? 'ai-service' : page === 'dji-bridge-demo' ? 'dji-bridge' : page === 'dashboard-cesium' || page === 'dashboard-vr' || page === 'dashboard-admin' || page === 'dashboard-layers' || page === 'dashboard-scan' || page === 'dashboard-date' || page === 'dashboard-range' || page === 'dashboard-tip' || page === 'dashboard-probe' || page === 'dashboard-hover' || page === 'dashboard-click' || page === 'dashboard-twin-debug' || page === 'dashboard-twin-direct' || page === 'dashboard-twin-click' || page === 'dashboard-cesium-debug' || page === 'dashboard-twin-label-probe' || page === 'dashboard-twin-label-click' || page === 'dashboard-vr-pick-probe' ? 'dashboard' : page === 'inspection-dark' || page === 'inspection-settings' || page === 'inspection-profile' || page === 'inspection-collapsed' || page === 'inspection-create' || page === 'inspection-settings-dark' ? 'inspection' : page;
   route = route.replace(/-expert$/, '');
   const url = 'http://127.0.0.1:5173/' + route;
   await send('Page.navigate', { url });
@@ -88,6 +88,70 @@ for (const page of PAGES) {
     const cr = await send('Runtime.evaluate', { expression: expr, returnByValue: true });
     console.log('marker msg:', cr.result.value);
     await sleep(1200);
+  }
+  if (page === 'dashboard-twin-label-click') {
+    await sleep(1200);
+    const cr = await send('Runtime.evaluate', { expression: "(() => { const f=document.querySelector('iframe'); const d=f&&f.contentWindow&&f.contentWindow.document; const el=d&&d.querySelector('.twin-defect-label'); if(!el) return 'no-label'; const r=el.getBoundingClientRect(); el.click(); return JSON.stringify(r); })()", returnByValue: true });
+    console.log('label click:', cr.result.value);
+    await sleep(1400);
+  }
+  if (page === 'dashboard-vr-pick-probe') {
+    let cr = await send('Runtime.evaluate', { expression: "(() => { const b=[...document.querySelectorAll('.cp-mode button')].find(x=>x.textContent.includes('720')); b&&b.click(); return 'mode'; })()", returnByValue: true });
+    await sleep(3500);
+    cr = await send('Runtime.evaluate', { expression: "(() => { const f=document.querySelector('iframe'); const w=f&&f.contentWindow; const s=w&&w.__vrScene; if(!s) return 'no-scene'; const item=s._pickItem({clientX:1257,clientY:533}); if(item&&s.cb.onHotspotHover) s.cb.onHotspotHover(item,{x:1257,y:533}); return item ? item.code : 'no-item'; })()", returnByValue: true });
+    console.log('vr pick:', JSON.stringify(cr));
+    await sleep(800);
+  }
+  if (page === 'dashboard-twin-label-probe') {
+    await sleep(1200);
+    const cr = await send('Runtime.evaluate', { expression: "(() => { const f=document.querySelector('iframe'); const w=f&&f.contentWindow; const s=w&&w.__twinScene; if(!s) return 'no-scene'; return JSON.stringify({labels:(s.defectLabels||[]).length, els:[...(w.document.querySelectorAll('.twin-defect-label')||[])].slice(0,2).map(e=>({text:e.textContent,rect:e.getBoundingClientRect().toJSON(),display:w.getComputedStyle(e).display,pe:w.getComputedStyle(e).pointerEvents}))}); })()", returnByValue: true });
+    console.log('twin labels:', cr.result.value);
+  }
+  if (page === 'dashboard-twin-direct') {
+    await sleep(1200);
+    const cr = await send('Runtime.evaluate', { expression: "(() => { const f=document.querySelector('iframe'); const w=f && f.contentWindow; const s=w && w.__twinScene; if(!s) return 'no-scene'; const d=s._defectAt({clientX:1095,clientY:553}); if(d&&s.cb.onHoverDefect) s.cb.onHoverDefect(d,{x:1095,y:553}); return d ? d.code : 'no-hit'; })()", returnByValue: true });
+    console.log('twin direct:', JSON.stringify(cr));
+    await sleep(800);
+  }
+  if (page === 'dashboard-cesium-debug') {
+    let cr = await send('Runtime.evaluate', { expression: "(() => { const b=[...document.querySelectorAll('.cp-mode button')].find(x=>x.textContent.includes('Cesium')); if(!b) return 'no-mode'; b.click(); return 'mode'; })()", returnByValue: true });
+    console.log('cesium mode:', cr.result.value);
+    await sleep(6000);
+    cr = await send('Runtime.evaluate', { expression: "(() => { const f=document.querySelector('iframe'); const w=f && f.contentWindow; const v=w && w.__cesiumViewer; if(!v) return 'no-viewer'; const t=v.clock.currentTime; return JSON.stringify(v.entities.values.filter(e=>String(e.id).startsWith('defect-')).map(e=>{const p=e.position.getValue(t); const c=v.scene.cartesianToCanvasCoordinates(p); return c ? {x:Math.round(c.x),y:Math.round(c.y),id:e.id} : null;}).filter(Boolean)); })()", returnByValue: true });
+    console.log('cesium points:', cr.result.value);
+    let pts=[]; try{pts=JSON.parse(cr.result.value)}catch(e){}
+    const target=(pts||[]).find(pt=>pt.x>380&&pt.x<1450&&pt.y>120&&pt.y<820);
+    console.log('cesium target:', JSON.stringify(target));
+    if(target){ await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:target.x,y:target.y}); await sleep(800); }
+  }
+  if (page === 'dashboard-twin-click') {
+    await sleep(1200);
+    const cr = await send('Runtime.evaluate', { expression: "(() => { const f=document.querySelector('iframe'); const w=f && f.contentWindow; const s=w && w.__twinScene; if(!s) return 'no-scene'; s.camera.updateMatrixWorld(); const W=w.innerWidth,H=w.innerHeight; const list=s.defectList.map(d=>{const v=d.world.clone().project(s.camera); return {x:Math.round((v.x*.5+.5)*W),y:Math.round((-v.y*.5+.5)*H),z:v.z};}); return JSON.stringify(list); })()", returnByValue: true });
+    let pts=[]; try{pts=JSON.parse(cr.result.value)}catch(e){}
+    const target=(pts||[]).find(pt=>pt.z>0&&pt.z<1&&pt.x>380&&pt.x<1450&&pt.y>120&&pt.y<820);
+    console.log('twin click target:', JSON.stringify(target));
+    if(target){ await send('Input.dispatchMouseEvent',{type:'mousePressed',x:target.x,y:target.y,button:'left',clickCount:1}); await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:target.x,y:target.y,button:'left',clickCount:1}); await sleep(1500); }
+  }
+  if (page === 'dashboard-twin-debug') {
+    await sleep(1500);
+    const cr = await send('Runtime.evaluate', { expression: "(() => { const f=document.querySelector('iframe'); const w=f && f.contentWindow; const s=w && w.__twinScene; if(!s||!s.camera) return 'no-scene'; s.camera.updateMatrixWorld(); const W=w.innerWidth,H=w.innerHeight; return JSON.stringify(s.defectList.map(d=>{const v=d.world.clone().project(s.camera); return {x:Math.round((v.x*.5+.5)*W),y:Math.round((-v.y*.5+.5)*H),z:Math.round(v.z*1000)/1000,code:d.code};})); })()", returnByValue: true });
+    console.log('twin points:', cr.result.value);
+    let pts=[]; try{pts=JSON.parse(cr.result.value)}catch(e){}
+    const target=(pts||[]).find(pt=>pt.z>0&&pt.z<1&&pt.x>380&&pt.x<1450&&pt.y>120&&pt.y<820);
+    console.log('twin target:', JSON.stringify(target));
+    if(target){ await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:target.x,y:target.y}); await sleep(800); }
+  }
+  if (page === 'dashboard-debug') {
+    let cr = await send('Runtime.evaluate', { expression: "(() => { const b=[...document.querySelectorAll('.cp-mode button')].find(x=>x.textContent.includes('720')); if(!b) return 'no-mode'; b.click(); return 'mode'; })()", returnByValue: true });
+    console.log('debug mode:', cr.result.value);
+    await sleep(4500);
+    cr = await send('Runtime.evaluate', { expression: "(() => { const f=document.querySelector('iframe'); const w=f && f.contentWindow; const s=w && w.__vrScene; if(!s) return 'no-scene'; const cam=s.camera; cam.updateMatrixWorld(); const W=w.innerWidth,H=w.innerHeight; return JSON.stringify(s.sprites.map(sp=>{const v=sp.position.clone().project(cam); return {x:Math.round((v.x*.5+.5)*W), y:Math.round((-v.y*.5+.5)*H), z:Math.round(v.z*1000)/1000, code:sp.userData.item&&sp.userData.item.code};})); })()", returnByValue: true });
+    console.log('debug points:', cr.result.value);
+    let pts=[]; try{pts=JSON.parse(cr.result.value)}catch(e){}
+    const target=(pts||[]).find(pt=>pt.z>0 && pt.z<1 && pt.x>380 && pt.x<1450 && pt.y>120 && pt.y<820) || (pts||[])[0];
+    if(target){ await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:target.x,y:target.y}); await sleep(700); }
+    console.log('debug target:', JSON.stringify(target));
+    await sleep(300);
   }
   if (page === 'dashboard-probe') {
     const pr = await send('Runtime.evaluate', { expression: "(() => [55,60,62,64,66,68,70,72,75,80,85].map(y => { const els=document.elementsFromPoint(952,y).slice(0,3).map(e => e.tagName + '.' + (e.className||'')); return y + ': ' + els.join(' | '); }))()", returnByValue: true });

@@ -1166,6 +1166,30 @@ export class DamScene {
     this.defectGroup.add(pickMesh);
     this.pickMesh = pickMesh;
 
+    // 每处病害保留一个可直接悬浮/点击的标签，避免小光点难以命中
+    this.defectLabels = [];
+    this.defectList.forEach((d) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'twin-defect-label';
+      btn.style.setProperty('--level-color', LEVEL_COLOR[d.level] || '#22d3ee');
+      btn.textContent = d.code || d.category || '病害';
+      btn.addEventListener('pointerenter', (ev) => {
+        if (this.cb.onHoverDefect) this.cb.onHoverDefect(d, { x: ev.clientX, y: ev.clientY });
+      });
+      btn.addEventListener('pointerleave', () => {
+        if (this.cb.onHoverDefect) this.cb.onHoverDefect(null, null);
+      });
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (this.cb.onSelectDefect) this.cb.onSelectDefect(d.id, d);
+      });
+      const label = new CSS2DObject(btn);
+      label.position.copy(d.world).addScaledVector(d.normalW, 2.4);
+      this.defectGroup.add(label);
+      this.defectLabels.push(label);
+    });
+
     this._updateRings(performance.now() * 0.001, true);
   }
 

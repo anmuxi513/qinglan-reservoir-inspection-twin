@@ -124,7 +124,7 @@ export class PanoramaScene {
     tex.colorSpace = THREE.SRGBColorSpace;
     const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
     const sprite = new THREE.Sprite(mat);
-    const yaw = -1.95 + (index / Math.max(1, total - 1)) * 3.9;
+    const yaw = Math.PI - 1.05 + (index / Math.max(1, total - 1)) * 2.1;
     const pitch = -0.04 + (index % 2) * 0.05;
     const r = 30;
     sprite.position.set(
@@ -132,7 +132,7 @@ export class PanoramaScene {
       Math.sin(pitch) * r,
       Math.cos(yaw) * Math.cos(pitch) * r,
     );
-    sprite.scale.set(7.2, 1.8, 1);
+    sprite.scale.set(5.4, 1.35, 1);
     sprite.userData = { item };
     this.scene.add(sprite);
     this.sprites.push(sprite);
