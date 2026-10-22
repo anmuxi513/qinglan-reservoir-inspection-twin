@@ -19,6 +19,8 @@ export class PanoramaScene {
     this.pitch = 0.02;
     this.dragging = false;
     this.last = { x: 0, y: 0 };
+    this._hoverItem = null;
+    this._hoverAt = 0;
     this.autoYaw = 0;
     this.idleClock = 0;
     this.stereo = false;
@@ -161,7 +163,16 @@ export class PanoramaScene {
       dom.setPointerCapture && dom.setPointerCapture(e.pointerId);
     };
     this._move = (e) => {
-      if (!this.dragging) return;
+      if (!this.dragging) {
+        const now = performance.now();
+        if (now - this._hoverAt < 60) return;
+        this._hoverAt = now;
+        const item = this._pickItem(e);
+        if (item === this._hoverItem) return;
+        this._hoverItem = item;
+        if (this.cb.onHotspotHover) this.cb.onHotspotHover(item, { x: e.clientX, y: e.clientY });
+        return;
+      }
       const dx = e.clientX - this.last.x;
       const dy = e.clientY - this.last.y;
       this.last.x = e.clientX;
@@ -176,6 +187,11 @@ export class PanoramaScene {
     };
     dom.addEventListener('pointerdown', this._down);
     dom.addEventListener('pointermove', this._move);
+    dom.addEventListener('pointerleave', () => {
+      if (this._hoverItem === null) return;
+      this._hoverItem = null;
+      if (this.cb.onHotspotHover) this.cb.onHotspotHover(null, null);
+    });
     dom.addEventListener('pointerup', this._up);
     this._wheel = (e) => {
       e.preventDefault();
@@ -187,8 +203,8 @@ export class PanoramaScene {
     this.raycaster = new THREE.Raycaster();
   }
 
-  _pick(e) {
-    if (!this.sprites.length) return;
+  _pickItem(e) {
+    if (!this.sprites.length) return null;
     const rect = this.renderer.domElement.getBoundingClientRect();
     const pt = new THREE.Vector2(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
@@ -196,7 +212,12 @@ export class PanoramaScene {
     );
     this.raycaster.setFromCamera(pt, this.camera);
     const hit = this.raycaster.intersectObjects(this.sprites, false)[0];
-    if (hit && this.cb.onHotspot) this.cb.onHotspot(hit.object.userData.item);
+    return hit && hit.object.userData ? hit.object.userData.item : null;
+  }
+
+  _pick(e) {
+    const item = this._pickItem(e);
+    if (item && this.cb.onHotspot) this.cb.onHotspot(item);
   }
 
   _resize() {

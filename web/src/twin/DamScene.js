@@ -88,6 +88,8 @@ export class DamScene {
     this._raycaster = new THREE.Raycaster();
     this._pointer = new THREE.Vector2();
     this._pointerDown = null;
+    this._hoverDefectId = null;
+    this._hoverAt = 0;
     this._needle = 0;
   }
 
@@ -1437,6 +1439,24 @@ export class DamScene {
     };
     dom.addEventListener('pointerdown', this._onDown);
     dom.addEventListener('pointerup', this._onUp);
+    this._onMove = (e) => {
+      if (this._disposed || e.buttons) return;
+      const now = performance.now();
+      if (now - this._hoverAt < 60) return;
+      this._hoverAt = now;
+      const d = this._defectAt(e);
+      const id = d ? d.id : null;
+      if (id === this._hoverDefectId) return;
+      this._hoverDefectId = id;
+      if (this.cb.onHoverDefect) this.cb.onHoverDefect(d, { x: e.clientX, y: e.clientY });
+    };
+    this._onLeave = () => {
+      if (this._hoverDefectId === null) return;
+      this._hoverDefectId = null;
+      if (this.cb.onHoverDefect) this.cb.onHoverDefect(null, null);
+    };
+    dom.addEventListener('pointermove', this._onMove);
+    dom.addEventListener('pointerleave', this._onLeave);
 
     this._resize = () => {
       const w = this.container.clientWidth;
@@ -1458,6 +1478,30 @@ export class DamScene {
     this.renderer.xr.addEventListener('sessionstart', () => this._onXrStart());
     this.renderer.xr.addEventListener('sessionend', () => this._onXrEnd());
     this._resize();
+  }
+
+  _defectAt(ev) {
+    if (this._disposed || !this.renderer || !this.layerVisible.defect) return null;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    this._pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+    this._pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+    this._raycaster.setFromCamera(this._pointer, this.camera);
+    if (this.pickMesh) {
+      const hits = this._raycaster.intersectObject(this.pickMesh, false);
+      if (hits.length) {
+        const d = this.defectList[hits[0].instanceId];
+        if (d) return d;
+      }
+    }
+    if (this.patchList && this.patchList.length) {
+      const ph = this._raycaster.intersectObjects(this.patchList, false);
+      if (ph.length) {
+        const id = ph[0].object.userData.defectId;
+        const d = this.getDefect(id);
+        if (d) return d;
+      }
+    }
+    return null;
   }
 
   _pick(ev) {
@@ -1733,6 +1777,8 @@ export class DamScene {
     if (dom && this._onDown) {
       dom.removeEventListener('pointerdown', this._onDown);
       dom.removeEventListener('pointerup', this._onUp);
+      dom.removeEventListener('pointermove', this._onMove);
+      dom.removeEventListener('pointerleave', this._onLeave);
     }
     if (this.renderer && this.renderer.xr && this.renderer.xr.getSession && this.renderer.xr.getSession()) {
       try { this.renderer.xr.getSession().end(); } catch (e) { /* ignore */ }

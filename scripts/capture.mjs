@@ -55,7 +55,7 @@ const expr = "localStorage.setItem('hc_token', " + JSON.stringify(token) + "); l
 await send('Runtime.evaluate', { expression: expr, returnByValue: true });
 await send('Runtime.evaluate', { expression: "localStorage.setItem('hydro-theme','light'); document.documentElement.classList.remove('dark');", returnByValue: true });
 for (const page of PAGES) {
-  let route = page === 'inspection-detail' ? 'inspection' : page === 'cesium-globe' ? 'cesium' : page === 'ai-service-demo' ? 'ai-service' : page === 'dji-bridge-demo' ? 'dji-bridge' : page === 'dashboard-cesium' || page === 'dashboard-vr' || page === 'dashboard-admin' || page === 'dashboard-layers' || page === 'dashboard-scan' || page === 'dashboard-date' || page === 'dashboard-range' || page === 'dashboard-tip' || page === 'dashboard-probe' ? 'dashboard' : page === 'inspection-dark' || page === 'inspection-settings' || page === 'inspection-profile' || page === 'inspection-collapsed' || page === 'inspection-create' || page === 'inspection-settings-dark' ? 'inspection' : page;
+  let route = page === 'inspection-detail' ? 'inspection' : page === 'cesium-globe' ? 'cesium' : page === 'ai-service-demo' ? 'ai-service' : page === 'dji-bridge-demo' ? 'dji-bridge' : page === 'dashboard-cesium' || page === 'dashboard-vr' || page === 'dashboard-admin' || page === 'dashboard-layers' || page === 'dashboard-scan' || page === 'dashboard-date' || page === 'dashboard-range' || page === 'dashboard-tip' || page === 'dashboard-probe' || page === 'dashboard-hover' || page === 'dashboard-click' ? 'dashboard' : page === 'inspection-dark' || page === 'inspection-settings' || page === 'inspection-profile' || page === 'inspection-collapsed' || page === 'inspection-create' || page === 'inspection-settings-dark' ? 'inspection' : page;
   route = route.replace(/-expert$/, '');
   const url = 'http://127.0.0.1:5173/' + route;
   await send('Page.navigate', { url });
@@ -78,6 +78,16 @@ for (const page of PAGES) {
     const vr = await send('Runtime.evaluate', { expression: "(() => { const xs=[...document.querySelectorAll('.cp-time .el-range-input')].map(i=>i.value); return JSON.stringify(xs); })()", returnByValue: true });
     console.log('range values:', vr.result.value);
     await sleep(1500);
+  }
+  if (page === 'dashboard-hover' || page === 'dashboard-click') {
+    const marker = { id: 9008, code: 'QLSK-DF-2026-9008', category: 'DF', categoryName: '变形位移', level: 'Ⅱ', part: '坝顶', station: 'K0+060', status: '待复核', confidence: 0.8, imageUrl: '' };
+    const payload = page === 'dashboard-click'
+      ? { type: 'scene-marker-click', id: 9008, marker }
+      : { type: 'scene-marker-hover', marker, x: 940, y: 380 };
+    const expr = "(() => { const f=document.querySelector('iframe'); if(!f||!f.contentWindow) return 'no-frame'; f.contentWindow.eval(" + JSON.stringify("window.parent.postMessage(" + JSON.stringify(payload) + ", '*')") + "); return 'sent'; })()";
+    const cr = await send('Runtime.evaluate', { expression: expr, returnByValue: true });
+    console.log('marker msg:', cr.result.value);
+    await sleep(1200);
   }
   if (page === 'dashboard-probe') {
     const pr = await send('Runtime.evaluate', { expression: "(() => [55,60,62,64,66,68,70,72,75,80,85].map(y => { const els=document.elementsFromPoint(952,y).slice(0,3).map(e => e.tagName + '.' + (e.className||'')); return y + ': ' + els.join(' | '); }))()", returnByValue: true });

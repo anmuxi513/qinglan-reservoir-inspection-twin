@@ -247,6 +247,44 @@
       </button>
     </div>
 
+    <!-- 三维标记悬浮信息 -->
+    <div v-if="hoverMarker" class="cp-marker-tip" :style="markerTipStyle">
+      <div class="cp-marker-tip-head"><b>{{ hoverMarker.code || '病害点位' }}</b><i :class="'lv-' + (hoverMarker.level || '')">{{ hoverMarker.level || '—' }}</i></div>
+      <div class="cp-marker-tip-row"><span>{{ hoverMarker.categoryName || hoverMarker.category || '病害' }}</span><em>{{ hoverMarker.part || '—' }} {{ hoverMarker.station || '' }}</em></div>
+      <div class="cp-marker-tip-foot"><span>{{ hoverMarker.status || '待复核' }}</span><span v-if="hoverMarker.confidence">置信度 {{ formatConfidence(hoverMarker.confidence) }}</span></div>
+    </div>
+
+    <!-- 标记点详情弹窗 -->
+    <transition name="cp-modal">
+      <div v-if="defectModalVisible" class="cp-modal-mask" @click.self="closeDefectModal">
+        <div class="cp-defect-modal">
+          <div class="cp-defect-head">
+            <div><span class="cp-defect-kicker">病害档案</span><b>{{ detailData ? detailData.code : loadingDetail ? '正在读取…' : '病害详情' }}</b></div>
+            <button type="button" @click="closeDefectModal">×</button>
+          </div>
+          <div v-if="loadingDetail" class="cp-defect-loading"><span></span>正在加载病害详情</div>
+          <div v-else-if="detailData" class="cp-defect-body">
+            <div class="cp-defect-media">
+              <img v-if="detailData.imageUrl" :src="detailData.imageUrl" alt="" @error="$event.target.style.display='none'" />
+              <div v-else class="cp-defect-noimg">暂无现场影像</div>
+              <span class="cp-defect-level">{{ formatLevel(detailData.level) }}</span>
+            </div>
+            <div class="cp-defect-info">
+              <div class="cp-defect-title"><b>{{ formatCategory(detailData.category) }}</b><span>{{ detailData.part || '—' }} · {{ detailData.station || '—' }}</span></div>
+              <div class="cp-defect-grid">
+                <div><span>状态</span><b>{{ formatDefectStatus(detailData.status) }}</b></div>
+                <div><span>置信度</span><b>{{ formatConfidence(detailData.confidence) }}</b></div>
+                <div><span>发现时间</span><b>{{ detailData.foundTime || '—' }}</b></div>
+                <div><span>量化尺寸</span><b>{{ formatSize(detailData.size) }}</b></div>
+              </div>
+              <div class="cp-defect-advice"><span>AI 处置建议</span><p>{{ detailData.aiAdvice || '暂无处置建议' }}</p></div>
+            </div>
+          </div>
+          <div v-else class="cp-defect-loading">当前点位暂无详细档案</div>
+        </div>
+      </div>
+    </transition>
+
     <div v-if="!stageLoaded" class="cp-loading"><span></span>正在载入 {{ activeStageMeta.label }}</div>
   </div>
 </template>
@@ -255,7 +293,8 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { FullScreen, Grid, Location, Picture, Position, Refresh, Search, Sunny, SwitchButton, VideoPlay, View } from '@element-plus/icons-vue'
-import { fetchDashboardOverview, fetchTasks, fetchDefects, fetchAlarms } from '@/api'
+import { fetchDashboardOverview, fetchTasks, fetchDefects, fetchAlarms, fetchDefectDetail } from '@/api'
+import { formatCategory, formatConfidence, formatDefectStatus, formatLevel, formatSize } from '@/utils/dict'
 
 const router = useRouter()
 const frameRef = ref(null)
@@ -273,6 +312,15 @@ const stereo = ref(false)
 const vrScene = ref('坝顶')
 const dateRange = ref([])
 const cardTabs = reactive({ operation: 'hydro', patrol: 'tasks', parts: 'part', disease: 'status', risk: 'level', alarm: 'list' })
+const hoverMarker = ref(null)
+const hoverMarkerPos = reactive({ x: 0, y: 0 })
+const markerTipStyle = computed(() => ({
+  left: Math.min(Math.max(14, hoverMarkerPos.x + 16), window.innerWidth - 320) + 'px',
+  top: Math.min(Math.max(14, hoverMarkerPos.y + 16), window.innerHeight - 130) + 'px'
+}))
+const defectModalVisible = ref(false)
+const loadingDetail = ref(false)
+const detailData = ref(null)
 const layerOptions = [
   { key: 'defect', label: '病害点位' },
   { key: 'landmark', label: '地标标记' },
@@ -416,6 +464,42 @@ function taskStatusText(status) {
 }
 function onRangeChange() { /* 点击查询后统一刷新 */ }
 function applyRange() { load() }
+
+function onFrameMessage(event) {
+  if (frameRef.value && event.source !== frameRef.value.contentWindow) return
+  const data = event.data || {}
+  if (data.type === 'scene-marker-hover') {
+    if (!data.marker) {
+      hoverMarker.value = null
+      return
+    }
+    hoverMarker.value = data.marker
+    hoverMarkerPos.x = Number(data.x || 0)
+    hoverMarkerPos.y = Number(data.y || 0)
+    return
+  }
+  if (data.type === 'scene-marker-click') {
+    hoverMarker.value = null
+    openDefectModal(data.id, data.marker)
+  }
+}
+
+function openDefectModal(id, marker) {
+  if (!id) return
+  defectModalVisible.value = true
+  loadingDetail.value = true
+  detailData.value = marker && marker.id ? marker : null
+  fetchDefectDetail(id)
+    .then((data) => { detailData.value = data || marker || null })
+    .catch(() => { detailData.value = marker && marker.id ? marker : null })
+    .finally(() => { loadingDetail.value = false })
+}
+
+function closeDefectModal() {
+  defectModalVisible.value = false
+  detailData.value = null
+  loadingDetail.value = false
+}
 function postToFrame(msg) { frameRef.value?.contentWindow?.postMessage(msg, '*') }
 function syncLayers() {
   stageLoaded.value = true
@@ -437,6 +521,8 @@ function switchStage(key) {
   activeStage.value = key
   stageLoaded.value = false
   layerPanel.value = false
+  hoverMarker.value = null
+  closeDefectModal()
   scanning.value = false
   thermal.value = false
   cesiumDefects.value = true
@@ -515,11 +601,13 @@ let timer = null
 onMounted(async () => {
   await load()
   document.addEventListener('fullscreenchange', onFullscreenChange)
+  window.addEventListener('message', onFrameMessage)
   timer = setInterval(load, 30000)
 })
 onBeforeUnmount(() => {
   if (timer) clearInterval(timer)
   document.removeEventListener('fullscreenchange', onFullscreenChange)
+  window.removeEventListener('message', onFrameMessage)
 })
 </script>
 
@@ -857,6 +945,53 @@ button:focus-visible { outline: 1px solid var(--glass-gold); outline-offset: 3px
   .cp-operation-item b { font-size: 18px; }
   .cp-card-head h2 { font-size: 14px; }
   .cp-card-tabs button, .cp-card-detail { font-size: 6px; }
+}
+
+
+
+/* ================= 三维标记悬浮与详情弹窗 ================= */
+.cp-marker-tip { position: fixed; z-index: 90; width: 256px; padding: 10px 12px 9px; border-radius: 10px; pointer-events: none; background: linear-gradient(150deg, rgba(16,24,19,.96), rgba(7,11,8,.97)); box-shadow: inset 0 0 0 1px rgba(213,185,140,.26), 0 14px 34px rgba(0,0,0,.46); backdrop-filter: blur(18px) saturate(145%); color: rgba(244,239,228,.82); }
+.cp-marker-tip-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 7px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.cp-marker-tip-head b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #f4efe4; font-family: var(--font-num); font-size: 11px; font-weight: 500; letter-spacing: .03em; }
+.cp-marker-tip-head i { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(213,185,140,.45); color: var(--glass-gold); font-family: var(--font-serif); font-size: 9px; font-style: normal; }
+.cp-marker-tip-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 0 5px; }
+.cp-marker-tip-row span { color: rgba(244,239,228,.75); font-size: 9px; }
+.cp-marker-tip-row em { color: rgba(244,239,228,.45); font-size: 8px; font-style: normal; }
+.cp-marker-tip-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: rgba(244,239,228,.42); font-size: 8px; }
+.cp-marker-tip-foot span:last-child { color: var(--glass-gold); }
+.cp-modal-mask { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 36px; background: rgba(2,7,5,.62); backdrop-filter: blur(5px); }
+.cp-defect-modal { width: min(780px, calc(100vw - 72px)); max-height: calc(100vh - 80px); overflow: auto; border-radius: 18px; background: linear-gradient(150deg, rgba(20,29,23,.96), rgba(7,11,8,.98)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1), 0 30px 90px rgba(0,0,0,.55); backdrop-filter: blur(30px) saturate(145%); color: rgba(244,239,228,.84); }
+.cp-defect-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 18px 20px 14px; border-bottom: 1px solid rgba(255,255,255,.09); }
+.cp-defect-head > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.cp-defect-kicker { color: var(--glass-gold); font-size: 8px; letter-spacing: .16em; }
+.cp-defect-head b { color: #f4efe4; font-family: var(--font-num); font-size: 20px; font-weight: 500; letter-spacing: .04em; }
+.cp-defect-head button { width: 28px; height: 28px; border: 0; border-radius: 50%; background: rgba(255,255,255,.06); color: rgba(244,239,228,.7); font-size: 18px; line-height: 1; cursor: pointer; }
+.cp-defect-head button:hover { color: var(--glass-gold); background: rgba(213,185,140,.13); }
+.cp-defect-body { display: grid; grid-template-columns: 320px 1fr; gap: 20px; padding: 20px; }
+.cp-defect-media { position: relative; height: 250px; overflow: hidden; border-radius: 10px; background: #0c110e; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.cp-defect-media img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.cp-defect-noimg { height: 100%; display: grid; place-items: center; color: rgba(244,239,228,.35); font-size: 10px; }
+.cp-defect-level { position: absolute; left: 10px; top: 10px; min-width: 34px; height: 24px; display: grid; place-items: center; padding: 0 8px; border-radius: 999px; background: rgba(7,11,8,.72); box-shadow: inset 0 0 0 1px rgba(213,185,140,.4); color: var(--glass-gold); font-family: var(--font-serif); font-size: 11px; }
+.cp-defect-info { display: flex; flex-direction: column; gap: 13px; min-width: 0; }
+.cp-defect-title { display: flex; flex-direction: column; gap: 4px; }
+.cp-defect-title b { color: #f4efe4; font-family: var(--font-serif); font-size: 20px; font-weight: 500; letter-spacing: .08em; }
+.cp-defect-title span { color: rgba(244,239,228,.45); font-size: 9px; }
+.cp-defect-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px; background: rgba(255,255,255,.07); }
+.cp-defect-grid > div { display: flex; flex-direction: column; gap: 5px; padding: 10px 12px; background: rgba(12,18,14,.75); }
+.cp-defect-grid span { color: rgba(244,239,228,.4); font-size: 8px; }
+.cp-defect-grid b { color: rgba(244,239,228,.86); font-size: 11px; font-weight: 400; }
+.cp-defect-advice { padding: 11px 12px; border-radius: 8px; background: rgba(213,185,140,.07); box-shadow: inset 0 0 0 1px rgba(213,185,140,.13); }
+.cp-defect-advice span { color: var(--glass-gold); font-size: 8px; letter-spacing: .08em; }
+.cp-defect-advice p { margin: 7px 0 0; color: rgba(244,239,228,.65); font-size: 10px; line-height: 1.7; }
+.cp-defect-loading { display: flex; align-items: center; justify-content: center; gap: 9px; height: 190px; color: rgba(244,239,228,.5); font-size: 10px; }
+.cp-defect-loading span { width: 14px; height: 14px; border: 1px solid rgba(213,185,140,.25); border-top-color: var(--glass-gold); border-radius: 50%; animation: cpSpin .9s linear infinite; }
+.cp-modal-enter-active, .cp-modal-leave-active { transition: opacity .2s ease; }
+.cp-modal-enter-active .cp-defect-modal, .cp-modal-leave-active .cp-defect-modal { transition: transform .2s ease, opacity .2s ease; }
+.cp-modal-enter-from, .cp-modal-leave-to { opacity: 0; }
+.cp-modal-enter-from .cp-defect-modal, .cp-modal-leave-to .cp-defect-modal { transform: translateY(10px) scale(.97); opacity: 0; }
+@media (max-width: 760px) {
+  .cp-defect-body { grid-template-columns: 1fr; }
+  .cp-defect-media { height: 190px; }
 }
 
 </style>

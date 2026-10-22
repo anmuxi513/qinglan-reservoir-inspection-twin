@@ -97,7 +97,13 @@ const DEMO = [
 ]
 
 function normalize(list) {
-  return (list || []).map((d) => ({ ...d, name: d.code || d.categoryName || '病害热点' }))
+  return (list || []).map((d) => ({ ...d, id: d.id || d.code, name: d.code || d.categoryName || '病害热点' }))
+}
+
+function notifyParent(type, payload) {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage(Object.assign({ type }, payload || {}), '*')
+  }
 }
 
 function toggleAutoRotate() {
@@ -171,7 +177,11 @@ onMounted(async () => {
   } catch (e) { /* 后端不可达时用演示热点 */ }
   hotspots.value = normalize(items)
   pano.value = new PanoramaScene(stage.value, {
-    onHotspot: (item) => { selected.value = item },
+    onHotspotHover: (item, pos) => notifyParent('scene-marker-hover', { marker: item || null, x: pos ? pos.x : 0, y: pos ? pos.y : 0 }),
+    onHotspot: (item) => {
+      notifyParent('scene-marker-click', { id: item.id, marker: item })
+      selected.value = item
+    },
   })
   pano.value.mount(hotspots.value, {
     panoramaUrl: '/panorama/shudu-lake-360.jpg',

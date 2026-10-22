@@ -358,7 +358,11 @@ function setItemRef(id, el) {
 
 async function initScene() {
   scene.value = new DamScene(stageRef.value, {
-    onSelectDefect: (id) => selectDefect(id, { fromScene: true }),
+    onHoverDefect: (d, pos) => notifyParent('scene-marker-hover', { marker: d || null, x: pos ? pos.x : 0, y: pos ? pos.y : 0 }),
+    onSelectDefect: (id, d) => {
+      notifyParent('scene-marker-click', { id, marker: d })
+      selectDefect(id, { fromScene: true })
+    },
     onSelectLandmark: (lm) => selectLandmark(lm),
     onSelectBlank: () => clearSelection(),
     onFps: (v) => { fps.value = v },
@@ -403,6 +407,12 @@ async function loadData() {
   loading.value = false
   if (degraded.value) {
     ElMessage.warning({ message: '后端接口未连通，已切换内置离线数据（三维联动逻辑不变）', duration: 4200 })
+  }
+}
+
+function notifyParent(type, payload) {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage(Object.assign({ type }, payload || {}), '*')
   }
 }
 

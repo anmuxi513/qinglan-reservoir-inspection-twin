@@ -144,6 +144,7 @@ const triangleText = ref('—')
 
 let viewerRef = null
 let clickHandler = null
+let lastHoverDefectId = null
 let resizeObserver = null
 let fpsTimer = null
 let frameCount = 0
@@ -260,6 +261,7 @@ async function initViewer() {
 
     clickHandler = new Cesium.ScreenSpaceEventHandler(v.scene.canvas)
     clickHandler.setInputAction((movement) => onPick(movement), Cesium.ScreenSpaceEventType.LEFT_CLICK)
+    clickHandler.setInputAction((movement) => onHover(movement), Cesium.ScreenSpaceEventType.MOUSE_MOVE)
 
     resizeObserver = new ResizeObserver(() => { if (viewerRef && !destroyed) viewerRef.resize() })
     resizeObserver.observe(cesiumHost.value)
@@ -393,6 +395,38 @@ function renderDefectEntities() {
   })
 }
 
+function postSceneMarker(type, payload) {
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage(Object.assign({ type }, payload || {}), '*')
+  }
+}
+
+function defectFromPick(picked) {
+  if (!Cesium.defined(picked) || !picked.id) return null;
+  const raw = picked.id.id;
+  if (typeof raw !== 'string' || raw.indexOf('defect-') !== 0) return null;
+  const id = raw.slice('defect-'.length);
+  return defects.value.find((d) => String(d.id) === String(id)) || { id, code: '' };
+}
+
+function onCesiumLeave() {
+  lastHoverDefectId = null;
+  postSceneMarker('scene-marker-hover', { marker: null });
+}
+
+function onHover(movement) {
+  if (!viewerRef || !movement.endPosition) return;
+  const defect = defectFromPick(viewerRef.scene.pick(movement.endPosition));
+  const id = defect ? defect.id : null;
+  if (String(id) === String(lastHoverDefectId)) return;
+  lastHoverDefectId = id;
+  postSceneMarker('scene-marker-hover', {
+    marker: defect || null,
+    x: movement.endPosition.x,
+    y: movement.endPosition.y,
+  });
+}
+
 function onPick(movement) {
   if (!viewerRef) return
   const picked = viewerRef.scene.pick(movement.position)
@@ -400,10 +434,12 @@ function onPick(movement) {
     const id = picked.id.id
     if (typeof id === 'string' && id.indexOf('defect-') === 0) {
       const defId = id.slice('defect-'.length)
+      postSceneMarker('scene-marker-click', { id: defId, marker: defectFromPick(picked) })
       openDefect(defId)
       return
     }
   }
+  postSceneMarker('scene-marker-hover', { marker: null })
   closePanel()
 }
 
@@ -523,11 +559,13 @@ function onEmbedMessage(event) {
 
 onMounted(() => {
   window.addEventListener('message', onEmbedMessage)
+  if (cesiumHost.value) cesiumHost.value.addEventListener('pointerleave', onCesiumLeave)
   initViewer()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('message', onEmbedMessage)
+  if (cesiumHost.value) cesiumHost.value.removeEventListener('pointerleave', onCesiumLeave)
   destroyed = true
   if (fpsTimer) clearInterval(fpsTimer)
   if (resizeObserver) resizeObserver.disconnect()
