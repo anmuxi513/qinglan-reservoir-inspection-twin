@@ -55,7 +55,7 @@ const expr = "localStorage.setItem('hc_token', " + JSON.stringify(token) + "); l
 await send('Runtime.evaluate', { expression: expr, returnByValue: true });
 await send('Runtime.evaluate', { expression: "localStorage.setItem('hydro-theme','light'); document.documentElement.classList.remove('dark');", returnByValue: true });
 for (const page of PAGES) {
-  let route = page === 'inspection-detail' ? 'inspection' : page === 'cesium-globe' ? 'cesium' : page === 'ai-service-demo' ? 'ai-service' : page === 'dji-bridge-demo' ? 'dji-bridge' : page === 'dashboard-cesium' || page === 'dashboard-vr' || page === 'dashboard-admin' || page === 'dashboard-layers' || page === 'dashboard-scan' || page === 'dashboard-date' || page === 'dashboard-range' || page === 'dashboard-tip' ? 'dashboard' : page === 'inspection-dark' || page === 'inspection-settings' || page === 'inspection-profile' || page === 'inspection-collapsed' || page === 'inspection-create' || page === 'inspection-settings-dark' ? 'inspection' : page;
+  let route = page === 'inspection-detail' ? 'inspection' : page === 'cesium-globe' ? 'cesium' : page === 'ai-service-demo' ? 'ai-service' : page === 'dji-bridge-demo' ? 'dji-bridge' : page === 'dashboard-cesium' || page === 'dashboard-vr' || page === 'dashboard-admin' || page === 'dashboard-layers' || page === 'dashboard-scan' || page === 'dashboard-date' || page === 'dashboard-range' || page === 'dashboard-tip' || page === 'dashboard-probe' ? 'dashboard' : page === 'inspection-dark' || page === 'inspection-settings' || page === 'inspection-profile' || page === 'inspection-collapsed' || page === 'inspection-create' || page === 'inspection-settings-dark' ? 'inspection' : page;
   route = route.replace(/-expert$/, '');
   const url = 'http://127.0.0.1:5173/' + route;
   await send('Page.navigate', { url });
@@ -78,6 +78,11 @@ for (const page of PAGES) {
     const vr = await send('Runtime.evaluate', { expression: "(() => { const xs=[...document.querySelectorAll('.cp-time .el-range-input')].map(i=>i.value); return JSON.stringify(xs); })()", returnByValue: true });
     console.log('range values:', vr.result.value);
     await sleep(1500);
+  }
+  if (page === 'dashboard-probe') {
+    const pr = await send('Runtime.evaluate', { expression: "(() => [55,60,62,64,66,68,70,72,75,80,85].map(y => { const els=document.elementsFromPoint(952,y).slice(0,3).map(e => e.tagName + '.' + (e.className||'')); return y + ': ' + els.join(' | '); }))()", returnByValue: true });
+    console.log('probe:', JSON.stringify(pr.result.value));
+    await sleep(200);
   }
   if (page === 'dashboard-tip') {
     const rc = await send('Runtime.evaluate', { expression: "(() => { const b=document.querySelector('.cp-control'); if(!b) return null; const r=b.getBoundingClientRect(); return {x:r.x+r.width/2,y:r.y+r.height/2}; })()", returnByValue: true });
