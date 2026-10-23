@@ -148,7 +148,6 @@ const triangleText = ref('—')
 
 let viewerRef = null
 let clickHandler = null
-let wheelHandler = null
 let lastHoverDefectId = null
 let resizeObserver = null
 let fpsTimer = null
@@ -210,16 +209,6 @@ async function initViewer() {
     v.scene.screenSpaceCameraController.enableTilt = true
     v.scene.screenSpaceCameraController.enableZoom = true
     v.scene.screenSpaceCameraController.enableCollisionDetection = false
-    // 只处理滚轮缩放：沿当前视线中心推拉，不改变朝向/视角
-    v.scene.screenSpaceCameraController.enableZoom = false
-    wheelHandler = (e) => {
-      e.preventDefault()
-      const height = Number(v.camera.positionCartographic && v.camera.positionCartographic.height) || 1000
-      const amount = Math.max(20, height * 0.09)
-      if (e.deltaY < 0) v.camera.zoomIn(amount)
-      else v.camera.zoomOut(amount)
-    }
-    v.scene.canvas.addEventListener('wheel', wheelHandler, { passive: false })
     // 全球底图：使用 Cesium 自带离线 NaturalEarthII 影像（无需 ion token / 在线地图）
     try {
       const worldImagery = await Cesium.TileMapServiceImageryProvider.fromUrl(
@@ -251,38 +240,11 @@ async function initViewer() {
       Cesium.Cartesian3.fromDegrees(ORIGIN.lon, ORIGIN.lat, ORIGIN.elev),
     )
 
-    // 相机初始位姿（ENU 偏移 -> 世界坐标）
-    const targetEnu = VIEW_TARGET
-    const camEnu = [
-      targetEnu.east + VIEW_OFFSET.east,
-      targetEnu.north + VIEW_OFFSET.north,
-      targetEnu.up + VIEW_OFFSET.up,
-    ]
-    const targetCart = enuToCartesian([targetEnu.east, targetEnu.north, targetEnu.up])
-    const camCart = enuToCartesian(camEnu)
-    const dirEnu = new Cesium.Cartesian3(
-      targetEnu.east - camEnu[0], targetEnu.north - camEnu[1], targetEnu.up - camEnu[2],
-    )
-    const dirWorld = Cesium.Matrix4.multiplyByPointAsVector(enuFrame.value, dirEnu, new Cesium.Cartesian3())
-    const upWorld = Cesium.Matrix4.multiplyByPointAsVector(enuFrame.value, new Cesium.Cartesian3(0, 0, 1), new Cesium.Cartesian3())
-    Cesium.Cartesian3.normalize(dirWorld, dirWorld)
-    Cesium.Cartesian3.normalize(upWorld, upWorld)
-    v.camera.setView({ destination: camCart, orientation: { direction: dirWorld, up: upWorld } })
-    // 大屏嵌入模式固定坝区视角；独立页面首次进入可展示全球地球
-    if (embeddedCesium) {
-      v.camera.setView({ destination: camCart, orientation: { direction: dirWorld, up: upWorld } })
-    } else {
-      try {
-        if (!sessionStorage.getItem('cesiumGlobeIntro')) {
-          sessionStorage.setItem('cesiumGlobeIntro', '1')
-          v.camera.setView({
-            destination: Cesium.Cartesian3.fromDegrees(ORIGIN.lon, ORIGIN.lat, 9000000),
-            orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 },
-          })
-          setTimeout(() => { if (!destroyed) resetView() }, 2400)
-        }
-      } catch (e) { /* sessionStorage 不可用时保持坝区视角 */ }
-    }
+    // 默认就是全球地球视角，地球位于画面正中心；不自动切换/复位
+    v.camera.setView({
+      destination: Cesium.Cartesian3.fromDegrees(ORIGIN.lon, ORIGIN.lat, 18000000),
+      orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 },
+    })
 
     clickHandler = new Cesium.ScreenSpaceEventHandler(v.scene.canvas)
     clickHandler.setInputAction((movement) => onPick(movement), Cesium.ScreenSpaceEventType.LEFT_CLICK)
@@ -656,7 +618,6 @@ onBeforeUnmount(() => {
   if (fpsTimer) clearInterval(fpsTimer)
   if (resizeObserver) resizeObserver.disconnect()
   if (clickHandler) clickHandler.destroy()
-  if (wheelHandler && viewerRef && viewerRef.scene.canvas) viewerRef.scene.canvas.removeEventListener('wheel', wheelHandler)
   if (viewerRef) {
     try { viewerRef.destroy() } catch (e) { /* ignore */ }
     viewerRef = null
