@@ -143,7 +143,7 @@
           </div>
           <el-scrollbar class="panel-scroll">
             <div class="panel-body">
-              <el-image :src="selectedDefect.imageUrl" fit="cover" class="defect-img">
+              <el-image :src="selectedDefectImage" fit="cover" class="defect-img">
                 <template #error><div class="img-fallback">无人机影像（占位）</div></template>
               </el-image>
               <div class="conf-row">
@@ -257,6 +257,7 @@ import { useRouter } from 'vue-router'
 import DamScene from '@/twin/DamScene.js'
 import PanoramaScene from '@/twin/PanoramaScene.js'
 import { fetchLandmarks, fetchDefectGeo, fetchDefectDetail, dataState } from '@/twin/twinApi.js'
+import { getDefectShowcase } from '@/data/defectShowcase'
 import { LEVEL_COLOR } from '@/twin/mockData.js'
 import {
   CATEGORY_MAP, CATEGORY_OPTIONS, LEVEL_TAG, DEFECT_STATUS_TAG,
@@ -277,6 +278,7 @@ const landmarks = ref([])
 const defects = ref([])
 const selectedDefectId = ref('')
 const selectedDefect = ref(null)
+const selectedDefectImage = computed(() => { const d = selectedDefect.value; return (d && (getDefectShowcase(d.id || d.code) || {}).image) || (d && d.imageUrl) || '' })
 const selectedLandmark = ref(null)
 const keyword = ref('')
 const categoryFilter = ref('')
@@ -547,6 +549,7 @@ function onEmbedMessage(event) {
   if (data.type === 'twin-reset') resetView()
   if (data.type === 'twin-scan' && scanning.value !== !!data.active) toggleScan()
   if (data.type === 'twin-thermal' && thermal.value !== !!data.active) toggleThermal()
+  if (data.type === 'twin-focus' && data.id != null) selectDefect(data.id, { fromScene: true })
 }
 
 onMounted(async () => {

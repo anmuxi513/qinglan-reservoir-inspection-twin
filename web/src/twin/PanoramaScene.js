@@ -29,6 +29,7 @@ export class PanoramaScene {
     this.fov = 76;
     this.hotspots = [];
     this.sprites = [];
+    this.halos = [];
     this.clock = new THREE.Clock();
     this._loopBind = this._loop.bind(this);
     this.xrButton = null;
@@ -136,7 +137,41 @@ export class PanoramaScene {
     sprite.userData = { item };
     this.scene.add(sprite);
     this.sprites.push(sprite);
+    // 呼吸光环：让 720° 热点有明确的动效和定位感
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: this._haloTexture(color),
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      opacity: .42,
+    }));
+    halo.position.copy(sprite.position);
+    halo.scale.set(5.2, 5.2, 1);
+    this.scene.add(halo);
+    this.halos.push(halo);
     this.hotspots.push(item);
+  }
+
+  _haloTexture(color) {
+    if (!this._haloCache) this._haloCache = {};
+    if (this._haloCache[color]) return this._haloCache[color];
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 128;
+    const ctx = c.getContext('2d');
+    const grad = ctx.createRadialGradient(64, 64, 8, 64, 64, 62);
+    grad.addColorStop(0, 'rgba(255,255,255,0)');
+    grad.addColorStop(0.45, color + '55');
+    grad.addColorStop(0.72, color + '22');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(64, 64, 62, 0, Math.PI * 2);
+    ctx.fill();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this._haloCache[color] = tex;
+    return tex;
   }
 
   _roundRect(ctx, x, y, w, h, r) {
@@ -288,8 +323,13 @@ export class PanoramaScene {
     const e = new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ');
     this.camera.quaternion.setFromEuler(e);
     this.sprites.forEach((s, i) => {
-      const base = 7.2 + Math.sin(performance.now() * 0.002 + i) * 0.18;
+      const base = 5.4 + Math.sin(performance.now() * 0.002 + i) * 0.14;
       s.scale.set(base, base / 4, 1);
+    });
+    this.halos.forEach((h, i) => {
+      const p = 1 + Math.sin(performance.now() * 0.0022 + i * 1.7) * 0.22;
+      h.scale.set(5.2 * p, 5.2 * p, 1);
+      h.material.opacity = 0.22 + 0.18 * (0.5 + 0.5 * Math.sin(performance.now() * 0.0022 + i * 1.7));
     });
     const w = this.container.clientWidth || 800;
     const h = this.container.clientHeight || 480;
@@ -313,6 +353,16 @@ export class PanoramaScene {
       this.camera.updateProjectionMatrix();
       this.renderer.render(this.scene, this.camera);
     }
+  }
+
+  focusHotspot(code) {
+    const sprite = this.sprites.find((s) => s.userData && s.userData.item && String(s.userData.item.code) === String(code));
+    if (!sprite) return null;
+    const p = sprite.position;
+    this.yaw = Math.atan2(-p.x, -p.z);
+    this.pitch = Math.max(-1.0, Math.min(1.0, Math.atan2(p.y, Math.hypot(p.x, p.z))));
+    this.autoRotate = false;
+    return sprite.userData.item;
   }
 
   dispose() {

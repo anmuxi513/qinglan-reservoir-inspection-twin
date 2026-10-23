@@ -1,6 +1,8 @@
 target/
 uploads/*
 !uploads/.gitkeep
+!uploads/samples/
+!uploads/samples/*.jpg
 *.log
 .idea/
 *.iml

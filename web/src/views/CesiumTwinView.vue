@@ -77,7 +77,7 @@
           <el-icon class="is-loading"><Loading /></el-icon> 正在读取病害详情…
         </div>
         <div class="panel-body" v-else-if="detail">
-          <el-image :src="detail.imageUrl" fit="cover" class="cz-img">
+          <el-image :src="detailImage" fit="cover" class="cz-img">
             <template #error><div class="img-fallback">无人机影像（占位）</div></template>
           </el-image>
           <div class="kv-grid">
@@ -108,6 +108,8 @@ import * as Cesium from 'cesium'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import { ElMessage } from 'element-plus'
 import { fetchDefectsGeo, fetchDefectDetail } from '@/api'
+import { getDefectShowcase } from '@/data/defectShowcase'
+import { defectIconDataUri } from '@/utils/defectIcons'
 import {
   CATEGORY_MAP, LEVEL_TAG, DEFECT_STATUS_TAG,
   formatCategory, formatDefectStatus, formatSize, formatConfidence,
@@ -116,8 +118,9 @@ import {
 // 青岚水库工程原点（与 docs/03 一致的口径：CGCS2000 + 1985 高程）
 // 演示环境无真实地形：模型贴合椭球面（elev=0）；生产环境应改为 1985 高程 + 本地地形服务
 const ORIGIN = { lon: 118.64127, lat: 30.21386, elev: 0 }
-const VIEW_OFFSET = { east: 620, north: -720, up: 300 }   // 下游右前方 3/4 鸟瞰（ENU）
-const VIEW_TARGET = { east: 0, north: 0, up: 26 }
+const VIEW_OFFSET = { east: 120, north: -940, up: 260 }   // 下游正前方固定视角（ENU）
+const VIEW_TARGET = { east: 0, north: 0, up: 22 }
+const embeddedCesium = new URLSearchParams(window.location.search).has('embed')
 const LEVEL_COLOR = { 'Ⅰ': '#c97b63', 'Ⅱ': '#d4a35f', 'Ⅲ': '#d9b877', 'Ⅳ': '#c8a97e' }
 
 const cesiumHost = ref(null)
@@ -138,6 +141,7 @@ const errorMsg = ref('')
 const defects = ref([])
 const selectedDefect = ref(null)
 const detail = ref(null)
+const detailImage = computed(() => { const d = detail.value; return (d && (getDefectShowcase(d.id || d.code) || {}).image) || (d && d.imageUrl) || '' })
 const detailLoading = ref(false)
 const levelList = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ']
 const triangleText = ref('—')
@@ -197,8 +201,10 @@ async function initViewer() {
     v.scene.skyAtmosphere.brightnessShift = 0.06
     v.scene.fog.enabled = true
     v.scene.fog.density = 0.00012
-    v.scene.screenSpaceCameraController.minimumZoomDistance = 20
-    v.scene.screenSpaceCameraController.maximumZoomDistance = 25000000
+    v.scene.screenSpaceCameraController.minimumZoomDistance = 65
+    v.scene.screenSpaceCameraController.maximumZoomDistance = embeddedCesium ? 1600 : 25000000
+    v.scene.screenSpaceCameraController.enableTranslate = !embeddedCesium
+    v.scene.screenSpaceCameraController.enableLook = false
     // 全球底图：使用 Cesium 自带离线 NaturalEarthII 影像（无需 ion token / 在线地图）
     try {
       const worldImagery = await Cesium.TileMapServiceImageryProvider.fromUrl(
@@ -213,6 +219,7 @@ async function initViewer() {
       v.scene.globe.show = true
     }
     v.scene.postProcessStages.fxaa.enabled = true
+    try { v.scene.postProcessStages.bloom.enabled = false } catch (e) { /* ignore */ }
     // 固定方向光，保证无在线影像/地形时 3D Tiles 也能读出明暗（避免夜间光照把场景压黑）
     const sunDir = Cesium.Matrix4.multiplyByPointAsVector(
       Cesium.Transforms.eastNorthUpToFixedFrame(Cesium.Cartesian3.fromDegrees(ORIGIN.lon, ORIGIN.lat, 0)),
@@ -246,18 +253,21 @@ async function initViewer() {
     Cesium.Cartesian3.normalize(dirWorld, dirWorld)
     Cesium.Cartesian3.normalize(upWorld, upWorld)
     v.camera.setView({ destination: camCart, orientation: { direction: dirWorld, up: upWorld } })
-    v.camera.viewBoundingSphere(new Cesium.BoundingSphere(targetCart, 320), new Cesium.HeadingPitchRange(Cesium.Math.toRadians(-38), Cesium.Math.toRadians(-26), 720))
-    // 首次进入先展示全球地球，再自动飞回坝区（让用户明确看到全球地图底图）
-    try {
-      if (!sessionStorage.getItem('cesiumGlobeIntro')) {
-        sessionStorage.setItem('cesiumGlobeIntro', '1')
-        v.camera.setView({
-          destination: Cesium.Cartesian3.fromDegrees(ORIGIN.lon, ORIGIN.lat, 9000000),
-          orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 },
-        })
-        setTimeout(() => { if (!destroyed) { if (embeddedCesium) flyToGlobe(); else resetView() } }, 2400)
-      }
-    } catch (e) { /* sessionStorage 不可用时保持坝区视角 */ }
+    // 大屏嵌入模式固定坝区视角；独立页面首次进入可展示全球地球
+    if (embeddedCesium) {
+      v.camera.setView({ destination: camCart, orientation: { direction: dirWorld, up: upWorld } })
+    } else {
+      try {
+        if (!sessionStorage.getItem('cesiumGlobeIntro')) {
+          sessionStorage.setItem('cesiumGlobeIntro', '1')
+          v.camera.setView({
+            destination: Cesium.Cartesian3.fromDegrees(ORIGIN.lon, ORIGIN.lat, 9000000),
+            orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 },
+          })
+          setTimeout(() => { if (!destroyed) resetView() }, 2400)
+        }
+      } catch (e) { /* sessionStorage 不可用时保持坝区视角 */ }
+    }
 
     clickHandler = new Cesium.ScreenSpaceEventHandler(v.scene.canvas)
     clickHandler.setInputAction((movement) => onPick(movement), Cesium.ScreenSpaceEventType.LEFT_CLICK)
@@ -376,17 +386,19 @@ function renderDefectEntities() {
       return
     }
     const color = Cesium.Color.fromCssColorString(levelColor(d.level))
+    const icon = defectIconDataUri(d.category, levelColor(d.level), 64)
     const entity = v.entities.add({
       id: 'defect-' + d.id,
       name: d.code || d.id,
       position: cart,
-      point: {
-        pixelSize: d.level === 'Ⅰ' ? 15 : 13,
-        color,
-        outlineColor: Cesium.Color.WHITE.withAlpha(0.85),
-        outlineWidth: 1.5,
+      billboard: {
+        image: icon,
+        width: 38,
+        height: 38,
+        verticalOrigin: Cesium.VerticalOrigin.CENTER,
         disableDepthTestDistance: Number.POSITIVE_INFINITY,
-        scaleByDistance: new Cesium.NearFarScalar(300, 1.6, 4000, 0.7),
+        scaleByDistance: new Cesium.NearFarScalar(300, 1.25, 4000, 0.7),
+        scale: new Cesium.CallbackProperty(() => 1 + 0.10 * Math.sin(Date.now() / 420 + Number(d.id)), false),
       },
       label: {
         text: d.code || '',
@@ -506,6 +518,14 @@ function flyToDefect() {
   })
 }
 
+function focusDefectById(id) {
+  const d = defects.value.find((x) => String(x.id) === String(id))
+  if (!d) return
+  selectedDefect.value = d
+  openDefect(d.id)
+  setTimeout(() => { if (selectedDefect.value) flyToDefect() }, 220)
+}
+
 function flyToGlobe() {
   if (!viewerRef) return
   closePanel()
@@ -577,6 +597,7 @@ function onEmbedMessage(event) {
   if (data.type === 'cesium-reset') resetView()
   if (data.type === 'cesium-defects' && showDefects.value !== !!data.visible) toggleDefects()
   if (data.type === 'cesium-water' && showWater.value !== !!data.visible) toggleWater()
+  if (data.type === 'cesium-focus' && data.id != null) focusDefectById(data.id)
 }
 
 onMounted(() => {

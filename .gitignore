@@ -2,7 +2,9 @@
 server/target/
 web/dist/
 web/node_modules/
-server/uploads/
+server/uploads/*
+!server/uploads/samples/
+!server/uploads/samples/*.jpg
 scripts/.capture-profile/
 
 # env / secrets

@@ -37,6 +37,50 @@
       </div>
     </div>
 
+    <div class="panel ai-demo-panel">
+      <div class="panel-head">
+        <h3>示例影像识别</h3>
+        <span class="muted">点选现场照片 · AI 自动识别 · 查看类别与定位框</span>
+      </div>
+      <div class="ai-sample-grid">
+        <button v-for="s in AI_SAMPLES" :key="s.key" type="button" class="ai-sample-card" :class="{ active: activeSample.key === s.key }" @click="selectSample(s)">
+          <img :src="s.image" :alt="s.title" />
+          <span class="ai-sample-mask"></span>
+          <i class="ai-sample-cat" v-html="defectIconSvg(s.category)"></i>
+          <b>{{ s.title }}</b><em>{{ s.subtitle }}</em>
+        </button>
+      </div>
+      <div class="ai-inspect">
+        <div class="ai-photo">
+          <img :src="activeSample.image" :alt="activeSample.title" />
+          <div v-for="(b, i) in activeSample.boxes" :key="i" class="ai-box" :style="boxStyle(b)">
+            <span>{{ b.label }} {{ Math.round(b.conf * 100) }}%</span>
+          </div>
+          <div class="ai-photo-tag">{{ sampleDetector || '示例标注' }} · {{ activeSample.part }}</div>
+        </div>
+        <div class="ai-result">
+          <div class="ai-result-head">
+            <div><span>识别结果</span><b>{{ activeSample.title }}</b></div>
+            <button type="button" :disabled="sampleLoading" @click="runSampleInfer(activeSample)">
+              {{ sampleLoading ? '识别中…' : '重新识别' }}
+            </button>
+          </div>
+          <div v-if="sampleDefects.length" class="ai-result-list">
+            <div v-for="(d, i) in sampleDefects" :key="i" class="ai-result-item">
+              <i v-html="defectIconSvg(d.category || activeSample.category)"></i>
+              <div><b>{{ formatCategory(d.category || activeSample.category) }} · {{ d.level || activeSample.level }} 级</b><span>{{ d.part || activeSample.part }} {{ d.station || activeSample.station }}</span></div>
+              <em>{{ Math.round((d.confidence || 0.8) * 100) }}%</em>
+            </div>
+          </div>
+          <div v-else class="ai-result-empty">暂无识别结果</div>
+          <div class="ai-result-actions">
+            <button type="button" class="primary" @click="applySample">应用到病害档案</button>
+            <span>识别结果可进入复核流程</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="panel">
       <div class="panel-head">
         <h3>模型注册表</h3>
@@ -107,6 +151,10 @@
 import { onMounted, reactive, ref } from 'vue'
 import { Refresh } from '@element-plus/icons-vue'
 import { fetchAiStatus, runAiInfer } from '@/api/integration'
+import { ElMessage } from 'element-plus'
+import { AI_SAMPLES } from '@/data/defectShowcase'
+import { defectIconSvg } from '@/utils/defectIcons'
+import { formatCategory } from '@/utils/dict'
 
 const loading = ref(false)
 const inferLoading = ref(false)
@@ -120,6 +168,42 @@ const defects = ref([])
 const rawInfer = ref('')
 const inferDone = ref(false)
 const inferMeta = reactive({ detector: '', inferenceMs: '', imageWidth: '', imageHeight: '' })
+const activeSample = ref(AI_SAMPLES[0])
+const sampleLoading = ref(false)
+const sampleDetector = ref('示例标注')
+const sampleDefects = ref(AI_SAMPLES[0].boxes.map((b) => ({ category: AI_SAMPLES[0].category, categoryName: AI_SAMPLES[0].title, level: AI_SAMPLES[0].level, part: AI_SAMPLES[0].part, station: AI_SAMPLES[0].station, confidence: b.conf })))
+
+function localSampleDefects(s) {
+  return s.boxes.map((b) => ({ category: s.category, categoryName: formatCategory(s.category), level: s.level, part: s.part, station: s.station, confidence: b.conf }))
+}
+function boxStyle(b) {
+  return { left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%' }
+}
+function selectSample(s) {
+  activeSample.value = s
+  sampleDefects.value = localSampleDefects(s)
+  sampleDetector.value = '示例标注'
+  runSampleInfer(s)
+}
+async function runSampleInfer(s) {
+  if (sampleLoading.value) return
+  sampleLoading.value = true
+  sampleDetector.value = '正在识别…'
+  try {
+    const res = await runAiInfer({ taskId: 0, imageId: 'sample-' + s.key + '-' + Date.now(), imageUrl: s.image })
+    const payload = pickInfer(res)
+    sampleDefects.value = (payload.defects && payload.defects.length) ? payload.defects : localSampleDefects(s)
+    sampleDetector.value = payload.detector || '示例标注'
+  } catch (e) {
+    sampleDefects.value = localSampleDefects(s)
+    sampleDetector.value = '示例标注'
+  } finally {
+    sampleLoading.value = false
+  }
+}
+function applySample() {
+  ElMessage.success('已生成识别记录：' + activeSample.value.title + '（待复核）')
+}
 
 function pickModels(payload) {
   const p = payload && payload.data ? payload.data : payload
@@ -178,7 +262,7 @@ async function runInfer() {
   }
 }
 
-onMounted(load)
+onMounted(async () => { await load(); runSampleInfer(activeSample.value) })
 </script>
 
 <style scoped>
@@ -237,5 +321,70 @@ onMounted(load)
 .foot-note { color: #909399 !important; }
 .test-row .el-radio-button__inner { border-color: #dcdfe6 !important; color: #606266 !important; background: #fff !important; }
 :deep(.dark-table) { --el-table-bg-color: #fff; --el-table-tr-bg-color: #fff; --el-table-header-bg-color: #f5f7fa; --el-table-text-color: #606266; --el-table-header-text-color: #606266; --el-table-border-color: #ebeef5; }
+
+
+
+/* ================= 示例影像识别 ================= */
+.ai-demo-panel { overflow: hidden; }
+.ai-sample-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.ai-sample-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 126px; padding: 0; overflow: hidden; border: 1px solid rgba(200, 169, 126, .18); border-radius: 8px; background: #0c110e; color: #f0ece2; text-align: left; cursor: pointer; transition: border-color .18s ease, transform .18s ease; }
+.ai-sample-card:hover, .ai-sample-card.active { border-color: #c8a97e; transform: translateY(-2px); }
+.ai-sample-card img { width: 100%; height: 82px; display: block; object-fit: cover; opacity: .78; transition: opacity .18s ease; }
+.ai-sample-card:hover img, .ai-sample-card.active img { opacity: 1; }
+.ai-sample-card b { width: 100%; padding: 4px 7px 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 10px; font-weight: 600; }
+.ai-sample-card em { width: 100%; padding: 0 7px 5px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #8fa6bc; font-size: 9px; font-style: normal; }
+.ai-sample-mask { position: absolute; left: 0; right: 0; top: 0; height: 82px; background: linear-gradient(180deg, transparent 40%, rgba(7, 11, 9, .62)); pointer-events: none; }
+.ai-sample-cat { position: absolute; left: 6px; top: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: rgba(7, 11, 9, .76); color: #d5b98c; }
+.ai-inspect { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(300px, .8fr); gap: 14px; }
+.ai-photo { position: relative; min-height: 290px; overflow: hidden; border-radius: 10px; background: #070b09; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.ai-photo > img { width: 100%; height: 100%; min-height: 290px; max-height: 360px; display: block; object-fit: cover; }
+.ai-photo-tag { position: absolute; left: 10px; bottom: 10px; padding: 5px 8px; border-radius: 4px; background: rgba(7, 11, 9, .78); color: #d5b98c; font-size: 9px; letter-spacing: .04em; }
+.ai-box { position: absolute; border: 1.5px solid #e3c078; background: rgba(227, 192, 120, .10); box-shadow: 0 0 0 1px rgba(0,0,0,.25), 0 0 18px rgba(227,192,120,.18); }
+.ai-box span { position: absolute; left: -1px; top: -19px; padding: 2px 6px; border-radius: 3px 3px 3px 0; background: #c8a97e; color: #101512; font-size: 9px; font-weight: 600; white-space: nowrap; }
+.ai-result { display: flex; flex-direction: column; min-height: 290px; padding: 12px 14px; border: 1px solid rgba(200, 169, 126, .16); border-radius: 10px; background: rgba(10, 15, 12, .48); }
+.ai-result-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; padding-bottom: 9px; border-bottom: 1px solid rgba(200, 169, 126, .14); }
+.ai-result-head > div { display: flex; flex-direction: column; gap: 4px; }
+.ai-result-head span { color: #7d7f75; font-size: 9px; letter-spacing: .1em; }
+.ai-result-head b { color: #f0ece2; font-family: var(--font-serif); font-size: 16px; font-weight: 500; }
+.ai-result-head button { padding: 5px 9px; border: 1px solid rgba(200, 169, 126, .45); border-radius: 999px; background: transparent; color: #d5b98c; font-size: 9px; cursor: pointer; }
+.ai-result-head button:hover { background: rgba(200, 169, 126, .12); }
+.ai-result-list { display: flex; flex-direction: column; gap: 7px; padding: 10px 0; overflow: auto; }
+.ai-result-item { display: flex; align-items: center; gap: 8px; padding: 8px 9px; border: 1px solid rgba(200, 169, 126, .13); border-radius: 7px; background: rgba(255,255,255,.025); }
+.ai-result-item > i { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 6px; background: rgba(200, 169, 126, .12); color: #d5b98c; }
+.ai-result-item > div { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.ai-result-item b { color: #ece7da; font-size: 11px; font-weight: 500; }
+.ai-result-item span { color: #8fa6bc; font-size: 9px; }
+.ai-result-item em { color: #7fae9b; font-size: 12px; font-style: normal; }
+.ai-result-empty { flex: 1; display: grid; place-items: center; color: #7d7f75; font-size: 11px; }
+.ai-result-actions { display: flex; align-items: center; gap: 9px; margin-top: auto; padding-top: 9px; border-top: 1px solid rgba(200, 169, 126, .12); }
+.ai-result-actions button { padding: 6px 11px; border: 0; border-radius: 4px; color: #101512; background: #d5b98c; font-size: 10px; cursor: pointer; }
+.ai-result-actions span { color: #7d7f75; font-size: 9px; }
+
+/* 亮色后台覆盖 */
+.ai-sample-card { background: #fff; border-color: #ebeef5; color: #303133; }
+.ai-sample-card:hover, .ai-sample-card.active { border-color: #175bfa; }
+.ai-sample-cat { background: rgba(23, 91, 250, .08); color: #175bfa; }
+.ai-sample-card em { color: #909399; }
+.ai-inspect { }
+.ai-photo { background: #f5f7fa; box-shadow: inset 0 0 0 1px #ebeef5; }
+.ai-photo-tag { background: rgba(0,0,0,.62); color: #fff; }
+.ai-box { border-color: #175bfa; background: rgba(23,91,250,.08); box-shadow: 0 0 0 1px rgba(255,255,255,.5), 0 0 18px rgba(23,91,250,.12); }
+.ai-box span { background: #175bfa; color: #fff; }
+.ai-result { background: #fff; border-color: #ebeef5; }
+.ai-result-head { border-bottom-color: #ebeef5; }
+.ai-result-head span { color: #909399; }
+.ai-result-head b { color: #303133; }
+.ai-result-head button { border-color: #dcdfe6; color: #606266; }
+.ai-result-head button:hover { background: #f5f7fa; }
+.ai-result-item { background: #fafcff; border-color: #ebeef5; }
+.ai-result-item > i { background: #eef4ff; color: #175bfa; }
+.ai-result-item b { color: #303133; }
+.ai-result-item span { color: #909399; }
+.ai-result-item em { color: #30b08f; }
+.ai-result-empty { color: #909399; }
+.ai-result-actions { border-top-color: #ebeef5; }
+.ai-result-actions button { color: #fff; background: #175bfa; }
+.ai-result-actions span { color: #909399; }
+@media (max-width: 1300px) { .ai-sample-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ai-inspect { grid-template-columns: 1fr; } }
 
 </style>

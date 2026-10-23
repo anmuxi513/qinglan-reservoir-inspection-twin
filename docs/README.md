@@ -2,7 +2,7 @@
 
 当前版本：V5.0（2026-10-23）
 
-本目录共 **14 份中文 Markdown 文档**（合计 12,420 行）和 **16 张实测截图**，只对应当前系统版本。
+本目录共 **14 份中文 Markdown 文档**（合计 12,433 行）和 **17 张实测截图**，只对应当前系统版本。
 
 ---
 
@@ -21,11 +21,11 @@
 | [09 功能模块详细设计](09-功能模块详细设计.md) | 1944 | 模块、状态机、接口、权限 |
 | [10 用户、组织与权限设计](10-用户、组织与权限设计.md) | 1111 | 组织、角色、RBAC、数据范围 |
 | [11 技术选型说明](11-技术选型说明.md) | 1026 | 候选对比、评分、版本、TCO |
-| [12 当前版本实现说明与运行手册](12-当前版本实现说明与运行手册.md) | 175 | 当前页面、启动、接口、验证 |
+| [12 当前版本实现说明与运行手册](12-当前版本实现说明与运行手册.md) | 182 | 当前页面、启动、接口、验证 |
 | [13 生产化能力说明](13-生产化能力说明.md) | 166 | 数据、AI、三维、权限、DJI |
-| [14 前端视觉规范](14-前端视觉规范.md) | 136 | 大屏、后台、三维场景规范 |
+| [14 前端视觉规范](14-前端视觉规范.md) | 142 | 大屏、后台、三维场景规范 |
 
-合计：**12,420 行**。
+合计：**12,433 行**。
 
 ---
 
@@ -70,13 +70,14 @@
 
 ## 4. 截图资源
 
-目录：[images/mvp](images/mvp)（16 张，全部对应当前版本）
+目录：[images/mvp](images/mvp)（17 张，全部对应当前版本）
 
 ### 大屏
 
 | 文件 | 内容 |
 |---|---|
 | [preview-mvp-dashboard.png](images/mvp/preview-mvp-dashboard.png) | 三维孪生大屏总览 |
+| [preview-mvp-dashboard-detail.png](images/mvp/preview-mvp-dashboard-detail.png) | 病害详情弹窗 |
 | [preview-mvp-dashboard-cesium.png](images/mvp/preview-mvp-dashboard-cesium.png) | Cesium 实景模式 |
 | [preview-mvp-dashboard-vr.png](images/mvp/preview-mvp-dashboard-vr.png) | 720° 全景模式 |
 

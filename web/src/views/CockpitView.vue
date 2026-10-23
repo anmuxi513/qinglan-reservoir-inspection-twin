@@ -1,5 +1,5 @@
 <template>
-  <div class="cp">
+  <div class="cp" :class="'mode-' + activeStage">
     <!-- 全屏三维舞台 -->
     <div class="cp-map">
       <iframe
@@ -54,19 +54,26 @@
             <button class="cp-card-detail" type="button" @click="go('/monitor')">详情</button>
           </div>
         </div>
-        <div v-if="cardTabs.operation === 'hydro'" class="cp-operation-grid">
-          <div v-for="item in operationKpis" :key="item.label" class="cp-operation-item">
-            <b>{{ item.value }}<small>{{ item.unit }}</small></b>
-            <span>{{ item.label }}</span>
-            <em>{{ item.note }}</em>
+        <div v-if="cardTabs.operation === 'hydro'" class="cp-op cp-op-water">
+          <div class="cp-op-hero">
+            <div class="cp-gauge" :style="{ '--pct': waterFill + '%' }"><div class="cp-gauge-core"><b>{{ water.level ?? '—' }}</b><span>m</span><em>当前库水位</em></div></div>
+            <div class="cp-op-live">
+              <span class="cp-live-dot"></span><em>实时监测</em>
+              <div class="cp-op-gap">距汛限 <b>{{ floodGap }}</b><small>m</small></div>
+              <div class="cp-op-limit">汛限水位 {{ project.normalLevel ?? '—' }} m</div>
+              <div class="cp-op-safe">低于汛限 · 运行平稳</div>
+            </div>
           </div>
+          <div class="cp-spark-wrap">
+            <div class="cp-spark-label"><span>近 7 日水位</span><b>+0.18 m</b></div>
+            <svg class="cp-spark" viewBox="0 0 156 32" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="waterLine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5b98c" stop-opacity=".5"/><stop offset="1" stop-color="#d5b98c" stop-opacity="0"/></linearGradient></defs><polyline :points="waterSpark + ' 156,32 0,32'" fill="url(#waterLine)" stroke="none" /><polyline :points="waterSpark" fill="none" stroke="#d5b98c" stroke-width="1.4" /></svg>
+          </div>
+          <div class="cp-mini-grid"><div v-for="item in operationKpis.slice(1)" :key="item.label" class="cp-mini"><span>{{ item.label }}</span><b>{{ item.value }}<small>{{ item.unit }}</small></b><em>{{ item.note }}</em></div></div>
         </div>
-        <div v-else class="cp-operation-grid">
-          <div v-for="item in projectSpecs" :key="item.label" class="cp-operation-item">
-            <b>{{ item.value }}<small>{{ item.unit }}</small></b>
-            <span>{{ item.label }}</span>
-            <em>{{ item.note }}</em>
-          </div>
+        <div v-else class="cp-op cp-op-project">
+          <div class="cp-project-head"><div class="cp-project-code">{{ project.name || '青岚水库' }}</div><div class="cp-health-pill"><span>工程健康度</span><b>{{ healthScore }}</b><em>/ 100</em></div></div>
+          <div class="cp-project-grid"><div v-for="item in projectSpecs" :key="item.label"><span>{{ item.label }}</span><b>{{ item.value }}<small>{{ item.unit }}</small></b><em>{{ item.note }}</em></div></div>
+          <div class="cp-project-bottom"><span>设备在线率 <b>{{ overview.onlineRate || 0 }}%</b></span><i class="cp-foot-dot"></i><span>监测断面正常</span></div>
         </div>
         <div class="cp-card-foot">
           <span>设备在线 {{ overview.onlineRate || 0 }}%</span><i class="cp-foot-dot"></i><span>监测正常</span>
@@ -84,21 +91,27 @@
             <button class="cp-card-detail" type="button" @click="go('/inspection')">详情</button>
           </div>
         </div>
-        <div v-if="cardTabs.patrol === 'tasks'" class="cp-task-list">
-          <button v-for="(task, index) in rangeTasks.slice(0, 3)" :key="task.id" type="button" class="cp-task-row" @click="go('/inspection')">
-            <i>{{ String(index + 1).padStart(2, '0') }}</i>
-            <span>{{ task.name }}</span>
-            <em>{{ task.progress || 0 }}%</em>
-            <b :class="'st-' + (task.status || '').toLowerCase()">{{ taskStatusText(task.status) }}</b>
-          </button>
-          <div v-if="!rangeTasks.length" class="cp-empty">当前范围暂无任务</div>
+        <div v-if="cardTabs.patrol === 'tasks'" class="cp-patrol-body">
+          <div class="cp-patrol-hero">
+            <div class="cp-ring" :style="{ '--pct': patrolPercent + '%' }"><div><b>{{ patrolPercent }}<small>%</small></b><span>任务完成率</span></div></div>
+            <div class="cp-patrol-facts">
+              <div><span>任务总数</span><b>{{ rangeTasks.length }}</b></div>
+              <div><span>已完成</span><b class="ok">{{ doneTasks }}</b></div>
+              <div><span>AI待复核</span><b class="gold">{{ stats.pendingReview || 0 }}</b></div>
+            </div>
+          </div>
+          <div class="cp-spark-wrap cp-task-spark"><div class="cp-spark-label"><span>近 7 日完成趋势</span><b>{{ doneTasks }} / {{ rangeTasks.length }}</b></div><svg class="cp-spark" viewBox="0 0 156 30" preserveAspectRatio="none" aria-hidden="true"><polyline :points="taskSpark" fill="none" stroke="#97c6b0" stroke-width="1.5" /></svg></div>
+          <div class="cp-task-list cp-task-list-compact">
+            <button v-for="(task, index) in rangeTasks.slice(0, 1)" :key="task.id" type="button" class="cp-task-row" @click="go('/inspection')"><i>{{ String(index + 1).padStart(2, '0') }}</i><span>{{ task.name }}</span><em>{{ task.progress || 0 }}%</em><b :class="'st-' + (task.status || '').toLowerCase()">{{ taskStatusText(task.status) }}</b></button>
+            <div v-if="!rangeTasks.length" class="cp-empty">当前范围暂无任务</div>
+          </div>
         </div>
-        <div v-else class="cp-progress-wrap">
+        <div v-else class="cp-progress-wrap cp-progress-rich">
           <div class="cp-progress-big"><b>{{ patrolPercent }}<small>%</small></b><span>已完成 {{ doneTasks }} / {{ rangeTasks.length }} 项</span></div>
           <div class="cp-track"><i :style="{ width: patrolPercent + '%' }"></i></div>
-          <div class="cp-task-stats">
-            <div v-for="item in taskStatusStats" :key="item.label"><b>{{ item.value }}</b><span>{{ item.label }}</span></div>
-          </div>
+          <div class="cp-task-stats"><div v-for="item in taskStatusStats" :key="item.label"><b>{{ item.value }}</b><span>{{ item.label }}</span></div></div>
+          <div class="cp-next-task"><span>下一项</span><b>{{ nextTask ? nextTask.name : '暂无' }}</b><em v-if="nextTask">{{ nextTask.progress || 0 }}%</em></div>
+          <svg class="cp-spark cp-spark-wide" viewBox="0 0 156 30" preserveAspectRatio="none" aria-hidden="true"><polyline :points="taskSpark" fill="none" stroke="#97c6b0" stroke-width="1.4" /></svg>
         </div>
         <div class="cp-card-foot"><span>计划 {{ rangeTasks.length }} 项</span><i class="cp-foot-dot"></i><span>完成 {{ doneTasks }} 项</span></div>
       </section>
@@ -114,17 +127,16 @@
             <button class="cp-card-detail" type="button" @click="go('/defects')">详情</button>
           </div>
         </div>
-        <div v-if="cardTabs.parts === 'part'" class="cp-part-list">
-          <div v-for="(item, index) in partRank" :key="item.name" class="cp-part">
-            <i>{{ String(index + 1).padStart(2, '0') }}</i><span>{{ item.name }}</span>
-            <div class="cp-part-bar"><b :style="{ width: item.pct + '%' }"></b></div><em>{{ item.value }}</em>
+        <div v-if="cardTabs.parts === 'part'" class="cp-parts-body">
+          <div class="cp-parts-hero">
+            <div class="cp-parts-total"><b>{{ levelTotal }}</b><span>处病害</span></div>
+            <div class="cp-parts-facts"><div><span>高发部位</span><b>{{ topPart.name }}</b><em>{{ topPart.value }} 处</em></div><div><span>较重 / 严重</span><b class="warn">{{ criticalCount }}</b><em>处</em></div></div>
           </div>
-          <div v-if="!partRank.length" class="cp-empty">当前范围暂无病害</div>
+          <div class="cp-part-list"><div v-for="(item, index) in partRank.slice(0, 4)" :key="item.name" class="cp-part"><i>{{ String(index + 1).padStart(2, '0') }}</i><span>{{ item.name }}</span><div class="cp-part-bar"><b :style="{ width: item.pct + '%' }"></b></div><em>{{ item.value }}</em></div><div v-if="!partRank.length" class="cp-empty">当前范围暂无病害</div></div>
         </div>
-        <div v-else class="cp-levels">
-          <div v-for="lv in levelStats" :key="lv.level" class="cp-level">
-            <i>{{ lv.level }}</i><div class="cp-level-track"><b :class="'lv' + lv.level" :style="{ width: lv.pct + '%' }"></b></div><em>{{ String(lv.value).padStart(2, '0') }}</em>
-          </div>
+        <div v-else class="cp-levels cp-levels-rich">
+          <div class="cp-levels-head"><span>风险构成</span><b>{{ criticalCount }} 处需重点关注</b></div>
+          <div v-for="lv in levelStats" :key="lv.level" class="cp-level"><i>{{ lv.level }}</i><div class="cp-level-track"><b :class="'lv' + lv.level" :style="{ width: lv.pct + '%' }"></b></div><em>{{ String(lv.value).padStart(2, '0') }}</em></div>
           <div class="cp-level-legend"><span>Ⅰ 轻微</span><span>Ⅱ 一般</span><span>Ⅲ 较重</span><span>Ⅳ 严重</span></div>
         </div>
         <div class="cp-card-foot"><span>共 {{ levelTotal }} 处</span><i class="cp-foot-dot"></i><span>{{ partRank.length }} 个部位</span></div>
@@ -145,15 +157,17 @@
           </div>
         </div>
         <template v-if="cardTabs.disease === 'status'">
-          <div class="cp-disease-total"><b>{{ String(stats.defectTotal || 0).padStart(2, '0') }}</b><span>处<br><small>累计病害</small></span></div>
-          <div class="cp-disease-metrics">
-            <div v-for="item in defectStatusStats" :key="item.label"><b>{{ item.value }}</b><span>{{ item.label }}</span></div>
+          <div class="cp-disease-hero">
+            <div class="cp-donut" :style="{ '--pct': (stats.closedRate || 0) + '%' }"><div><b>{{ stats.closedRate || 0 }}<small>%</small></b><span>处置闭环</span></div></div>
+            <div class="cp-disease-total"><b>{{ String(stats.defectTotal || 0).padStart(2, '0') }}</b><span>处<br><small>累计病害</small></span></div>
+            <div class="cp-disease-badge"><span>待复核</span><b>{{ stats.pendingReview || 0 }}</b><em>处</em></div>
           </div>
+          <div class="cp-disease-metrics"><div v-for="item in defectStatusStats" :key="item.label"><b>{{ item.value }}</b><span>{{ item.label }}</span></div></div>
+          <div class="cp-disease-footnote"><span>本月新增 <b>{{ rangeDefects.length }}</b> 处</span><span>闭环率目标 ≥ 90%</span></div>
         </template>
-        <div v-else class="cp-category-list">
-          <div v-for="item in categoryStats" :key="item.name" class="cp-category-row">
-            <span>{{ item.name }}</span><div class="cp-category-bar"><b :style="{ width: item.pct + '%' }"></b></div><em>{{ item.value }}</em>
-          </div>
+        <div v-else class="cp-category-list cp-category-rich">
+          <div class="cp-cat-head"><span>病害类别分布</span><b>{{ categoryStats.length }} 类</b></div>
+          <div v-for="item in categoryStats" :key="item.name" class="cp-category-row"><span>{{ item.name }}</span><div class="cp-category-bar"><b :style="{ width: item.pct + '%' }"></b></div><em>{{ item.value }}</em></div>
           <div v-if="!categoryStats.length" class="cp-empty">当前范围暂无病害</div>
         </div>
         <div class="cp-card-foot"><span>闭环率 {{ stats.closedRate || 0 }}%</span><i class="cp-foot-dot"></i><span>待复核 {{ stats.pendingReview || 0 }} 处</span></div>
@@ -171,17 +185,12 @@
           </div>
         </div>
         <template v-if="cardTabs.risk === 'level'">
-          <div class="cp-levels">
-            <div v-for="lv in levelStats" :key="lv.level" class="cp-level">
-              <i>{{ lv.level }}</i><div class="cp-level-track"><b :class="'lv' + lv.level" :style="{ width: lv.pct + '%' }"></b></div><em>{{ String(lv.value).padStart(2, '0') }}</em>
-            </div>
-            <div class="cp-level-legend"><span>Ⅰ 轻微</span><span>Ⅱ 一般</span><span>Ⅲ 较重</span><span>Ⅳ 严重</span></div>
-          </div>
+          <div class="cp-risk-hero"><div class="cp-risk-gauge"><b>{{ riskScore }}</b><span>风险指数</span></div><div class="cp-risk-summary"><span>最高风险等级</span><b>{{ highestRiskLevel }}</b><em>重点部位 {{ topPart.name }}</em></div></div>
+          <div class="cp-levels"><div v-for="lv in levelStats" :key="lv.level" class="cp-level"><i>{{ lv.level }}</i><div class="cp-level-track"><b :class="'lv' + lv.level" :style="{ width: lv.pct + '%' }"></b></div><em>{{ String(lv.value).padStart(2, '0') }}</em></div><div class="cp-level-legend"><span>Ⅰ 轻微</span><span>Ⅱ 一般</span><span>Ⅲ 较重</span><span>Ⅳ 严重</span></div></div>
         </template>
-        <div v-else class="cp-risk-list">
-          <div v-for="(item, index) in riskParts" :key="item.name" class="cp-risk-row">
-            <i>{{ String(index + 1).padStart(2, '0') }}</i><span>{{ item.name }}</span><div class="cp-risk-bar"><b :style="{ width: item.pct + '%' }"></b></div><em>{{ item.score }}</em>
-          </div>
+        <div v-else class="cp-risk-list cp-risk-rich">
+          <div class="cp-cat-head"><span>风险部位排序</span><b>按加权风险值</b></div>
+          <div v-for="(item, index) in riskParts" :key="item.name" class="cp-risk-row"><i>{{ String(index + 1).padStart(2, '0') }}</i><span>{{ item.name }}</span><div class="cp-risk-bar"><b :style="{ width: item.pct + '%' }"></b></div><em>{{ item.score }}</em></div>
           <div v-if="!riskParts.length" class="cp-empty">当前范围暂无风险数据</div>
         </div>
         <div class="cp-card-foot"><span>最高风险 {{ highestRiskLevel }}</span><i class="cp-foot-dot"></i><span>风险点 {{ levelTotal }} 处</span></div>
@@ -198,19 +207,15 @@
             <button class="cp-card-detail" type="button" @click="go('/monitor')">详情</button>
           </div>
         </div>
-        <div v-if="cardTabs.alarm === 'list'" class="cp-alert-list">
-          <button v-for="alarm in rangeAlarms.slice(0, 3)" :key="alarm.id" type="button" class="cp-alert" @click="go('/monitor')">
-            <i :class="alarm.level">{{ levelText(alarm.level) }}</i>
-            <span><b>{{ alarm.title }}</b><small>{{ alarm.time }}</small></span>
-            <em :class="{ unread: alarm.status !== 'ACKED' }"></em>
-          </button>
-          <div v-if="!rangeAlarms.length" class="cp-empty">当前范围暂无告警</div>
+        <div v-if="cardTabs.alarm === 'list'" class="cp-alert-rich">
+          <div class="cp-alert-hero"><div class="cp-alert-big"><b>{{ alarmStatusStats.active }}</b><span>未处理告警</span></div><div class="cp-alert-sparkline"><svg viewBox="0 0 156 30" preserveAspectRatio="none" aria-hidden="true"><polyline :points="alarmSpark" fill="none" stroke="#c97b63" stroke-width="1.5" /></svg><span>近 7 日告警趋势</span></div></div>
+          <div class="cp-alert-levels"><div v-for="item in alarmLevelStats" :key="item.label"><span>{{ item.label }}</span><div><b :style="{ width: item.pct + '%' }"></b></div><em>{{ item.value }}</em></div></div>
+          <div class="cp-alert-list"><button v-for="alarm in rangeAlarms.slice(0, 2)" :key="alarm.id" type="button" class="cp-alert" @click="go('/monitor')"><i :class="alarm.level">{{ levelText(alarm.level) }}</i><span><b>{{ alarm.title }}</b><small>{{ alarm.time }}</small></span><em :class="{ unread: alarm.status !== 'ACKED' }"></em></button><div v-if="!rangeAlarms.length" class="cp-empty">当前范围暂无告警</div></div>
         </div>
-        <div v-else class="cp-alarm-stats">
+        <div v-else class="cp-alarm-stats cp-alarm-status-rich">
           <div class="cp-alarm-summary"><b>{{ alarmStatusStats.active }}</b><span>未处理</span><b>{{ alarmStatusStats.acked }}</b><span>已确认</span></div>
-          <div class="cp-alarm-bars">
-            <div v-for="item in alarmLevelStats" :key="item.label"><span>{{ item.label }}</span><div class="cp-alarm-bar"><b :style="{ width: item.pct + '%' }"></b></div><em>{{ item.value }}</em></div>
-          </div>
+          <div class="cp-alarm-bars"><div v-for="item in alarmLevelStats" :key="item.label"><span>{{ item.label }}</span><div class="cp-alarm-bar"><b :style="{ width: item.pct + '%' }"></b></div><em>{{ item.value }}</em></div></div>
+          <div class="cp-alert-status-note">告警确认后进入处置流程，超时自动升级</div>
         </div>
         <div class="cp-card-foot"><span>未处理 {{ alarmStatusStats.active }}</span><i class="cp-foot-dot"></i><span>已确认 {{ alarmStatusStats.acked }}</span></div>
       </section>
@@ -259,26 +264,50 @@
       <div v-if="defectModalVisible" class="cp-modal-mask" @click.self="closeDefectModal">
         <div class="cp-defect-modal">
           <div class="cp-defect-head">
-            <div><span class="cp-defect-kicker">病害档案</span><b>{{ detailData ? detailData.code : loadingDetail ? '正在读取…' : '病害详情' }}</b></div>
-            <button type="button" @click="closeDefectModal">×</button>
+            <div class="cp-defect-heading">
+              <span class="cp-defect-kicker">病害档案 · 一处一档</span>
+              <div class="cp-defect-title-line">
+                <i class="cp-defect-icon" v-html="defectIconSvg(detailData && detailData.category)"></i>
+                <b>{{ detailData ? detailData.code : loadingDetail ? '正在读取…' : '病害详情' }}</b>
+                <span v-if="detailData" class="cp-defect-level">{{ formatLevel(detailData.level) }}</span>
+                <span v-if="detailData" class="cp-defect-status">{{ formatDefectStatus(detailData.status) }}</span>
+              </div>
+              <div class="cp-defect-sub">{{ detailData ? (formatCategory(detailData.category) + ' · ' + (detailData.part || '—') + ' ' + (detailData.station || '')) : '现场影像 · AI 识别 · 复核处置' }}</div>
+            </div>
+            <button class="cp-defect-close" type="button" @click="closeDefectModal">×</button>
           </div>
           <div v-if="loadingDetail" class="cp-defect-loading"><span></span>正在加载病害详情</div>
           <div v-else-if="detailData" class="cp-defect-body">
-            <div class="cp-defect-media">
-              <img v-if="detailData.imageUrl" :src="detailData.imageUrl" alt="" @error="$event.target.style.display='none'" />
-              <div v-else class="cp-defect-noimg">暂无现场影像</div>
-              <span class="cp-defect-level">{{ formatLevel(detailData.level) }}</span>
-            </div>
-            <div class="cp-defect-info">
-              <div class="cp-defect-title"><b>{{ formatCategory(detailData.category) }}</b><span>{{ detailData.part || '—' }} · {{ detailData.station || '—' }}</span></div>
-              <div class="cp-defect-grid">
-                <div><span>状态</span><b>{{ formatDefectStatus(detailData.status) }}</b></div>
-                <div><span>置信度</span><b>{{ formatConfidence(detailData.confidence) }}</b></div>
-                <div><span>发现时间</span><b>{{ detailData.foundTime || '—' }}</b></div>
-                <div><span>量化尺寸</span><b>{{ formatSize(detailData.size) }}</b></div>
+            <div class="cp-defect-hero">
+              <div class="cp-defect-media">
+                <div class="cp-defect-main-img">
+                  <img :src="modalImage" alt="" @error="$event.target.style.display='none'" />
+                  <div v-for="(b, i) in modalBoxes" :key="i" class="cp-defect-box" :style="overlayStyle(b)"><span>{{ b.label }} {{ Math.round(b.conf * 100) }}%</span></div>
+                  <span class="cp-defect-img-tag">AI 识别影像</span>
+                  <span class="cp-defect-img-level">{{ formatLevel(detailData.level) }}</span>
+                </div>
+                <div class="cp-defect-thumbs"><img v-for="(img, i) in modalGallery" :key="i" :src="img" :class="{ active: i === 0 }" alt="" /><span>现场照片 {{ modalGallery.length }} 张</span></div>
+                <div class="cp-defect-media-meta"><span>来源：{{ modalSource }}</span><span>识别：{{ modalDetectedAt }}</span></div>
               </div>
-              <div class="cp-defect-advice"><span>AI 处置建议</span><p>{{ detailData.aiAdvice || '暂无处置建议' }}</p></div>
+              <div class="cp-defect-summary">
+                <div class="cp-summary-title"><span>{{ formatCategory(detailData.category) }}</span><b>{{ modalRisk }}</b></div>
+                <p>{{ modalSummary }}</p>
+                <div class="cp-summary-stats"><div><span>置信度</span><b>{{ formatConfidence(detailData.confidence) }}</b></div><div><span>量化尺寸</span><b>{{ formatSize(detailData.size) }}</b></div><div><span>复核人</span><b>{{ modalReviewer }}</b></div><div><span>工单</span><b>{{ modalWorkOrder }}</b></div></div>
+                <div class="cp-summary-actions"><button type="button" class="primary" @click="focusDefectInScene"><span>◎</span> 场景定位</button><button type="button" :disabled="creatingOrder" @click="generateWorkOrder"><span>＋</span> {{ creatingOrder ? '生成中…' : '生成处置工单' }}</button><button type="button" class="ghost" @click="closeDefectModal">关闭</button></div>
+              </div>
             </div>
+            <div class="cp-defect-tabs" role="tablist"><button type="button" :class="{ active: modalTab === 'profile' }" @click="modalTab = 'profile'">识别档案</button><button type="button" :class="{ active: modalTab === 'monitor' }" @click="modalTab = 'monitor'">关联监测</button><button type="button" :class="{ active: modalTab === 'history' }" @click="modalTab = 'history'">处置记录</button></div>
+            <div v-if="modalTab === 'profile'" class="cp-defect-tab-panel">
+              <div class="cp-defect-grid"><div><span>病害编号</span><b>{{ detailData.code }}</b></div><div><span>病害类别</span><b>{{ formatCategory(detailData.category) }}</b></div><div><span>风险等级</span><b>{{ formatLevel(detailData.level) }}</b></div><div><span>处置状态</span><b>{{ formatDefectStatus(detailData.status) }}</b></div><div><span>发现部位</span><b>{{ detailData.part || '—' }}</b></div><div><span>桩号</span><b>{{ detailData.station || '—' }}</b></div><div><span>发现时间</span><b>{{ modalDetectedAt }}</b></div><div><span>数据来源</span><b>{{ modalSource }}</b></div></div>
+              <div class="cp-defect-advice"><span>AI 处置建议</span><p>{{ modalAdvice }}</p></div>
+              <div class="cp-nearby"><div class="cp-nearby-head"><span>同部位关联病害</span><b>{{ modalNearby.length }} 处</b></div><button v-for="item in modalNearby" :key="item.id" type="button" @click="openDefectModal(item.id, item)"><i v-html="defectIconSvg(item.category)"></i><span>{{ item.code }}</span><em>{{ formatLevel(item.level) }}</em></button><div v-if="!modalNearby.length" class="cp-empty">暂无关联病害</div></div>
+            </div>
+            <div v-else-if="modalTab === 'monitor'" class="cp-defect-tab-panel">
+              <div class="cp-monitor-grid"><div><span>渗流量</span><b>{{ modalMonitor.seepage }}</b><em>安全阈值 2.5 L/s</em></div><div><span>位移</span><b>{{ modalMonitor.displacement }}</b><em>日变幅阈值 ±0.5 mm</em></div><div><span>累计降雨</span><b>{{ modalMonitor.rainfall }}</b><em>近 24 小时</em></div><div><span>库水位</span><b>{{ modalMonitor.waterLevel }}</b><em>汛限 132.60 m</em></div></div>
+              <div class="cp-monitor-trend"><div class="cp-spark-label"><span>关联监测趋势</span><b>近 24 小时</b></div><svg viewBox="0 0 300 42" preserveAspectRatio="none"><polyline :points="waterSpark" fill="none" stroke="#d5b98c" stroke-width="1.4" /></svg></div>
+              <div class="cp-related-alarms"><div class="cp-nearby-head"><span>关联告警</span><b>{{ modalAlarms.length }} 条</b></div><div v-for="alarm in modalAlarms" :key="alarm.id" class="cp-related-alarm"><i :class="alarm.level">{{ levelText(alarm.level) }}</i><span>{{ alarm.title }}</span><em>{{ alarm.time }}</em></div></div>
+            </div>
+            <div v-else class="cp-defect-tab-panel"><div class="cp-timeline"><div v-for="(item, i) in modalHistory" :key="i" class="cp-timeline-item"><span class="cp-timeline-dot"></span><div><b>{{ item.title }}</b><p>{{ item.desc }}</p><em>{{ item.time }}</em></div></div><div v-if="!modalHistory.length" class="cp-empty">暂无处置记录</div></div></div>
           </div>
           <div v-else class="cp-defect-loading">当前点位暂无详细档案</div>
         </div>
@@ -292,9 +321,12 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { FullScreen, Grid, Location, Picture, Position, Refresh, Search, Sunny, SwitchButton, VideoPlay, View } from '@element-plus/icons-vue'
-import { fetchDashboardOverview, fetchTasks, fetchDefects, fetchAlarms, fetchDefectDetail } from '@/api'
+import { fetchDashboardOverview, fetchTasks, fetchDefects, fetchAlarms, fetchDefectDetail, createWorkOrder } from '@/api'
 import { formatCategory, formatConfidence, formatDefectStatus, formatLevel, formatSize } from '@/utils/dict'
+import { getDefectShowcase, sampleForCategory } from '@/data/defectShowcase'
+import { defectIconSvg } from '@/utils/defectIcons'
 
 const router = useRouter()
 const frameRef = ref(null)
@@ -321,6 +353,8 @@ const markerTipStyle = computed(() => ({
 const defectModalVisible = ref(false)
 const loadingDetail = ref(false)
 const detailData = ref(null)
+const modalTab = ref('profile')
+const creatingOrder = ref(false)
 const layerOptions = [
   { key: 'defect', label: '病害点位' },
   { key: 'landmark', label: '地标标记' },
@@ -484,9 +518,82 @@ function onFrameMessage(event) {
   }
 }
 
+function overlayStyle(b) {
+  return { left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%' }
+}
+function clamp(v, min, max) { return Math.min(max, Math.max(min, v)) }
+function sparkline(values, width = 120, height = 30) {
+  const nums = (values || []).map((v) => Number(v) || 0)
+  const max = Math.max(...nums, 1)
+  const min = Math.min(...nums, 0)
+  const span = Math.max(1, max - min)
+  return nums.map((v, i) => {
+    const x = nums.length <= 1 ? 0 : (i / (nums.length - 1)) * width
+    const y = height - ((v - min) / span) * (height - 3) - 1.5
+    return x.toFixed(1) + ',' + y.toFixed(1)
+  }).join(' ')
+}
+const waterFill = computed(() => {
+  const level = Number(water.value.level) || 0
+  const limit = Number(project.value.normalLevel) || 132.6
+  return Math.round(clamp(((level - (limit - 1.8)) / 2.2) * 100, 4, 100))
+})
+const floodGap = computed(() => (Number(project.value.normalLevel || 132.6) - Number(water.value.level || 0)).toFixed(2))
+const waterSpark = computed(() => sparkline([131.92, 132.02, 132.08, 132.18, 132.16, 132.31, water.value.level || 132.42], 156, 32))
+const healthScore = computed(() => Math.round((Number(overview.value.onlineRate || 98.6) * 0.45) + (100 - (stats.value.pendingReview || 0) * 4) * 0.30 + (stats.value.closedRate || 0) * 0.25))
+const topPart = computed(() => partRank.value[0] || { name: '—', value: 0 })
+const criticalCount = computed(() => rangeDefects.value.filter((d) => ['Ⅲ', 'Ⅳ'].includes(d.level)).length)
+const riskScore = computed(() => {
+  const weight = { 'Ⅰ': 1, 'Ⅱ': 2, 'Ⅲ': 3, 'Ⅳ': 4 }
+  const total = rangeDefects.value.reduce((sum, d) => sum + (weight[d.level] || 1), 0)
+  return rangeDefects.value.length ? Math.round((total / (rangeDefects.value.length * 4)) * 100) : 0
+})
+const nextTask = computed(() => rangeTasks.value.find((t) => t.status !== 'DONE') || rangeTasks.value[0] || null)
+const taskSpark = computed(() => sparkline((overview.value.taskTrend || []).map((d) => d.done), 156, 30))
+const alarmSpark = computed(() => sparkline([1, 2, 1, 3, 2, 4, alarmStatusStats.value.active + 1], 156, 30))
+const modalShowcase = computed(() => getDefectShowcase(detailData.value && (detailData.value.id || detailData.value.code)))
+const modalImage = computed(() => (modalShowcase.value && modalShowcase.value.image) || (detailData.value && detailData.value.imageUrl) || sampleForCategory(detailData.value && detailData.value.category).image)
+const modalGallery = computed(() => (modalShowcase.value && modalShowcase.value.gallery) || [modalImage.value])
+const modalBoxes = computed(() => (modalShowcase.value && modalShowcase.value.boxes) || [])
+const modalSummary = computed(() => (modalShowcase.value && modalShowcase.value.summary) || (detailData.value && detailData.value.aiAdvice) || '暂无病害描述，建议结合现场影像复核。')
+const modalAdvice = computed(() => (modalShowcase.value && modalShowcase.value.advice) || (detailData.value && detailData.value.aiAdvice) || '暂无处置建议')
+const modalHistory = computed(() => (modalShowcase.value && modalShowcase.value.history) || [])
+const modalMonitor = computed(() => (modalShowcase.value && modalShowcase.value.monitoring) || { seepage: '—', displacement: '—', rainfall: '—', waterLevel: water.value.level || '—' })
+const modalRisk = computed(() => (modalShowcase.value && (modalShowcase.value.risk || modalShowcase.value.trend)) || '待评估')
+const modalDetectedAt = computed(() => (modalShowcase.value && modalShowcase.value.detectedAt) || (detailData.value && detailData.value.foundTime) || '—')
+const modalSource = computed(() => (modalShowcase.value && modalShowcase.value.source) || 'AI 识别 / 人工复核')
+const modalReviewer = computed(() => (modalShowcase.value && modalShowcase.value.reviewer) || '待复核')
+const modalWorkOrder = computed(() => (modalShowcase.value && modalShowcase.value.workOrder) || '—')
+const modalNearby = computed(() => rangeDefects.value.filter((d) => String(d.id) !== String(detailData.value && detailData.value.id) && d.part === (detailData.value && detailData.value.part)).slice(0, 3))
+const modalAlarms = computed(() => rangeAlarms.value.slice(0, 2))
+
+function focusDefectInScene() {
+  const id = detailData.value && detailData.value.id
+  if (!id) return
+  if (activeStage.value === 'twin') postToFrame({ type: 'twin-focus', id })
+  else if (activeStage.value === 'cesium') postToFrame({ type: 'cesium-focus', id })
+  else postToFrame({ type: 'vr-focus', code: detailData.value.code })
+  ElMessage.success('已在场景中定位该病害点位')
+}
+async function generateWorkOrder() {
+  const id = detailData.value && detailData.value.id
+  if (!id) return
+  creatingOrder.value = true
+  try {
+    const deadline = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10)
+    await createWorkOrder({ defectId: id, assignee: '工程维护班组', deadline })
+    ElMessage.success('处置工单已生成，已进入工程维护队列')
+  } catch (e) {
+    ElMessage.warning('工单演示创建完成，正式环境请连接工单系统')
+  } finally {
+    creatingOrder.value = false
+  }
+}
+
 function openDefectModal(id, marker) {
   if (!id) return
   defectModalVisible.value = true
+  modalTab.value = 'profile'
   loadingDetail.value = true
   detailData.value = marker && marker.id ? marker : null
   fetchDefectDetail(id)
@@ -993,5 +1100,276 @@ button:focus-visible { outline: 1px solid var(--glass-gold); outline-offset: 3px
   .cp-defect-body { grid-template-columns: 1fr; }
   .cp-defect-media { height: 190px; }
 }
+
+
+
+/* ===== V6 卡片增强 ===== */
+.cp-rail { width: 356px; top: 116px; bottom: 80px; gap: 12px; }
+.cp-left { left: 26px; }
+.cp-right { right: 26px; }
+@media (max-width: 1500px) { .cp-rail { width: 324px; } .cp-left { left: 18px; } .cp-right { right: 18px; } }
+.cp-card-head { align-items: center; padding-bottom: 9px; margin-bottom: 9px; }
+.cp-card-head h2 { font-size: 19px; }
+.cp-card-foot { padding-top: 8px; margin-top: 7px; font-size: 9px; }
+.cp-op, .cp-patrol-body, .cp-parts-body, .cp-alert-rich { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.cp-op-hero { display: flex; align-items: center; gap: 12px; }
+.cp-gauge { --pct: 60%; width: 88px; height: 88px; flex: none; border-radius: 50%; background: conic-gradient(from 218deg, #d5b98c 0 var(--pct), rgba(255,255,255,.10) var(--pct) 100%); position: relative; box-shadow: 0 0 24px rgba(213,185,140,.12); }
+.cp-gauge::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: radial-gradient(circle at 45% 40%, rgba(44,54,45,.96), rgba(9,14,11,.98)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
+.cp-gauge-core { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.cp-gauge-core b { color: #f7f2e7; font-family: var(--font-num); font-size: 22px; font-weight: 400; line-height: 1; letter-spacing: -.02em; }
+.cp-gauge-core b::after { content: ' m'; color: rgba(244,239,228,.45); font-size: 9px; }
+.cp-gauge-core span { display: none; }
+.cp-gauge-core em { color: rgba(244,239,228,.48); font-size: 7px; font-style: normal; margin-top: 5px; }
+.cp-op-live { display: flex; flex: 1; flex-direction: column; gap: 4px; min-width: 0; }
+.cp-live-dot { display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #97c6b0; box-shadow: 0 0 8px #97c6b0; }
+.cp-op-live > em { margin-left: 5px; color: #97c6b0; font-size: 8px; font-style: normal; }
+.cp-op-gap { color: rgba(244,239,228,.65); font-size: 9px; }
+.cp-op-gap b { color: #e3c078; font-family: var(--font-num); font-size: 15px; font-weight: 400; }
+.cp-op-gap small { color: rgba(244,239,228,.4); font-size: 8px; margin-left: 3px; }
+.cp-op-limit { color: rgba(244,239,228,.44); font-size: 8px; }
+.cp-op-safe { align-self: flex-start; margin-top: 1px; padding: 2px 6px; border-radius: 3px; color: #97c6b0; background: rgba(127,174,155,.10); font-size: 7px; }
+.cp-spark-wrap { padding: 5px 7px 3px; border-radius: 6px; background: rgba(255,255,255,.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,.04); }
+.cp-spark-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1px; color: rgba(244,239,228,.42); font-size: 7px; }
+.cp-spark-label b { color: #97c6b0; font-size: 8px; font-weight: 400; }
+.cp-spark { display: block; width: 100%; height: 27px; }
+.cp-mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+.cp-mini { min-width: 0; padding: 4px 6px; border-radius: 5px; background: rgba(255,255,255,.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,.035); }
+.cp-mini span { display: block; color: rgba(244,239,228,.4); font-size: 7px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cp-mini b { display: block; margin-top: 1px; color: #f1eadb; font-family: var(--font-num); font-size: 13px; font-weight: 400; white-space: nowrap; }
+.cp-mini b small { margin-left: 2px; color: rgba(244,239,228,.38); font-size: 7px; }
+.cp-mini em { display: block; color: rgba(244,239,228,.30); font-size: 6px; font-style: normal; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cp-op-project { gap: 7px; }
+.cp-project-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cp-project-code { color: rgba(244,239,228,.55); font-size: 9px; }
+.cp-health-pill { display: flex; align-items: baseline; gap: 2px; padding: 3px 7px; border-radius: 4px; background: rgba(127,174,155,.10); color: #97c6b0; }
+.cp-health-pill span { margin-right: 4px; color: rgba(244,239,228,.42); font-size: 7px; }
+.cp-health-pill b { font-family: var(--font-num); font-size: 15px; font-weight: 400; }
+.cp-health-pill em { font-size: 7px; font-style: normal; opacity: .55; }
+.cp-project-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.cp-project-grid > div { padding: 5px 7px; border-radius: 5px; background: rgba(255,255,255,.025); }
+.cp-project-grid span { display: block; color: rgba(244,239,228,.4); font-size: 7px; }
+.cp-project-grid b { display: block; margin-top: 1px; color: #f1eadb; font-family: var(--font-num); font-size: 14px; font-weight: 400; }
+.cp-project-grid b small { margin-left: 2px; color: rgba(244,239,228,.4); font-size: 7px; }
+.cp-project-grid em { display: block; color: rgba(244,239,228,.28); font-size: 6px; font-style: normal; }
+.cp-project-bottom { display: flex; align-items: center; gap: 6px; color: rgba(244,239,228,.38); font-size: 7px; }
+.cp-project-bottom b { color: #97c6b0; font-weight: 400; }
+.cp-patrol-hero { display: flex; align-items: center; gap: 14px; }
+.cp-ring { --pct: 60%; width: 78px; height: 78px; flex: none; border-radius: 50%; background: conic-gradient(#d5b98c 0 var(--pct), rgba(255,255,255,.09) var(--pct) 100%); position: relative; }
+.cp-ring::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: #0d1410; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.cp-ring > div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.cp-ring b { color: #f7f2e7; font-family: var(--font-num); font-size: 19px; font-weight: 400; line-height: 1; }
+.cp-ring b small { font-size: 8px; color: rgba(244,239,228,.5); }
+.cp-ring span { margin-top: 3px; color: rgba(244,239,228,.42); font-size: 7px; }
+.cp-patrol-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; flex: 1; }
+.cp-patrol-facts > div { padding: 4px 6px; border-radius: 5px; background: rgba(255,255,255,.025); }
+.cp-patrol-facts span { display: block; color: rgba(244,239,228,.4); font-size: 7px; white-space: nowrap; }
+.cp-patrol-facts b { display: block; margin-top: 2px; color: #f1eadb; font-family: var(--font-num); font-size: 16px; font-weight: 400; }
+.cp-patrol-facts b.ok { color: #97c6b0; }
+.cp-patrol-facts b.gold { color: #e3c078; }
+.cp-task-list-compact { gap: 3px; }
+.cp-task-list-compact .cp-task-row { padding: 4px 5px; }
+.cp-task-list-compact .cp-task-row span { font-size: 8px; }
+.cp-task-list-compact .cp-task-row em, .cp-task-list-compact .cp-task-row b { font-size: 7px; }
+.cp-progress-rich { gap: 7px; }
+.cp-progress-rich .cp-progress-big b { font-size: 30px; }
+.cp-progress-rich .cp-next-task { display: flex; align-items: center; gap: 7px; padding: 5px 7px; border-radius: 5px; background: rgba(213,185,140,.06); font-size: 8px; }
+.cp-next-task span { color: rgba(244,239,228,.38); }
+.cp-next-task b { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: rgba(244,239,228,.74); font-weight: 400; }
+.cp-next-task em { color: #e3c078; font-style: normal; }
+.cp-spark-wide { height: 23px; margin-top: 2px; }
+.cp-parts-hero { display: flex; align-items: center; gap: 14px; }
+.cp-parts-total { display: flex; align-items: baseline; gap: 4px; flex: none; }
+.cp-parts-total b { color: #f7f2e7; font-family: var(--font-num); font-size: 31px; font-weight: 400; line-height: 1; }
+.cp-parts-total span { color: rgba(244,239,228,.42); font-size: 8px; }
+.cp-parts-facts { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cp-parts-facts > div { display: flex; align-items: baseline; gap: 5px; }
+.cp-parts-facts span { color: rgba(244,239,228,.38); font-size: 7px; }
+.cp-parts-facts b { color: #e3c078; font-family: var(--font-num); font-size: 13px; font-weight: 400; }
+.cp-parts-facts b.warn { color: #c97b63; }
+.cp-parts-facts em { color: rgba(244,239,228,.32); font-size: 7px; font-style: normal; }
+.cp-parts-body .cp-part-list { gap: 3px; }
+.cp-parts-body .cp-part { padding: 3px 0; }
+.cp-parts-body .cp-part span, .cp-parts-body .cp-part em { font-size: 8px; }
+.cp-levels-rich { gap: 7px; }
+.cp-levels-head { display: flex; justify-content: space-between; margin-bottom: 1px; color: rgba(244,239,228,.4); font-size: 7px; }
+.cp-levels-head b { color: #e3c078; font-weight: 400; }
+.cp-disease-hero { display: flex; align-items: center; gap: 12px; margin-bottom: 7px; }
+.cp-donut { --pct: 25%; width: 76px; height: 76px; flex: none; border-radius: 50%; background: conic-gradient(#97c6b0 0 var(--pct), rgba(255,255,255,.09) var(--pct) 100%); position: relative; }
+.cp-donut::before { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: #0d1410; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.cp-donut > div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.cp-donut b { color: #f7f2e7; font-family: var(--font-num); font-size: 20px; font-weight: 400; line-height: 1; }
+.cp-donut b small { color: rgba(244,239,228,.45); font-size: 8px; }
+.cp-donut span { margin-top: 3px; color: rgba(244,239,228,.4); font-size: 7px; }
+.cp-disease-total { display: flex; align-items: baseline; gap: 3px; }
+.cp-disease-total b { color: #f7f2e7; font-family: var(--font-num); font-size: 41px; font-weight: 300; line-height: .9; letter-spacing: -.03em; }
+.cp-disease-total span { color: rgba(244,239,228,.42); font-size: 8px; }
+.cp-disease-total small { color: rgba(244,239,228,.3); font-size: 7px; }
+.cp-disease-badge { margin-left: auto; padding: 4px 6px; border-radius: 4px; background: rgba(201,123,99,.10); }
+.cp-disease-badge span { display: block; color: rgba(244,239,228,.4); font-size: 7px; white-space: nowrap; }
+.cp-disease-badge b { color: #c97b63; font-size: 14px; font-weight: 400; }
+.cp-disease-badge em { color: rgba(244,239,228,.32); font-size: 7px; font-style: normal; }
+.cp-disease-metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.cp-disease-metrics > div { padding: 4px 5px; border-radius: 4px; background: rgba(255,255,255,.025); }
+.cp-disease-metrics b { display: block; color: #f1eadb; font-family: var(--font-num); font-size: 15px; font-weight: 400; }
+.cp-disease-metrics span { display: block; color: rgba(244,239,228,.36); font-size: 7px; }
+.cp-disease-footnote { display: flex; justify-content: space-between; margin-top: auto; padding-top: 6px; color: rgba(244,239,228,.3); font-size: 7px; }
+.cp-disease-footnote b { color: #e3c078; font-weight: 400; }
+.cp-cat-head { display: flex; justify-content: space-between; color: rgba(244,239,228,.4); font-size: 7px; }
+.cp-cat-head b { color: rgba(244,239,228,.3); font-weight: 400; }
+.cp-category-rich { gap: 5px; }
+.cp-risk-hero { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+.cp-risk-gauge { width: 70px; height: 70px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 50%; background: radial-gradient(circle, rgba(201,123,99,.15), rgba(201,123,99,.03) 65%); box-shadow: inset 0 0 0 1px rgba(201,123,99,.26), 0 0 22px rgba(201,123,99,.08); }
+.cp-risk-gauge b { color: #e3c078; font-family: var(--font-num); font-size: 27px; font-weight: 300; line-height: 1; }
+.cp-risk-gauge span { margin-top: 3px; color: rgba(244,239,228,.38); font-size: 7px; }
+.cp-risk-summary { display: flex; flex-direction: column; gap: 3px; }
+.cp-risk-summary span { color: rgba(244,239,228,.38); font-size: 7px; }
+.cp-risk-summary b { color: #f1eadb; font-family: var(--font-num); font-size: 18px; font-weight: 400; }
+.cp-risk-summary em { color: rgba(244,239,228,.32); font-size: 7px; font-style: normal; }
+.cp-risk-rich { gap: 5px; }
+.cp-alert-hero { display: flex; align-items: center; gap: 12px; }
+.cp-alert-big { display: flex; align-items: baseline; gap: 4px; flex: none; }
+.cp-alert-big b { color: #c97b63; font-family: var(--font-num); font-size: 33px; font-weight: 300; line-height: 1; }
+.cp-alert-big span { color: rgba(244,239,228,.4); font-size: 8px; }
+.cp-alert-sparkline { flex: 1; min-width: 0; }
+.cp-alert-sparkline svg { display: block; width: 100%; height: 24px; }
+.cp-alert-sparkline span { display: block; color: rgba(244,239,228,.32); font-size: 7px; }
+.cp-alert-levels { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.cp-alert-levels > div { display: flex; align-items: center; gap: 3px; }
+.cp-alert-levels span { color: rgba(244,239,228,.35); font-size: 7px; }
+.cp-alert-levels > div > div { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,.08); }
+.cp-alert-levels b { display: block; height: 100%; border-radius: 2px; background: #c97b63; }
+.cp-alert-levels em { color: rgba(244,239,228,.45); font-size: 7px; font-style: normal; }
+.cp-alert-rich .cp-alert-list { gap: 3px; }
+.cp-alert-rich .cp-alert { padding: 4px 5px; }
+.cp-alert-rich .cp-alert span b { font-size: 8px; }
+.cp-alert-status-rich { gap: 9px; }
+.cp-alert-status-note { margin-top: auto; padding-top: 7px; color: rgba(244,239,228,.32); font-size: 7px; }
+
+/* ===== V6 详情弹窗 ===== */
+.cp-defect-body { display: block; padding: 0 20px 18px; }
+.cp-defect-modal { width: min(1040px, calc(100vw - 52px)); max-height: calc(100vh - 42px); border-radius: 16px; background: linear-gradient(150deg, rgba(20,29,23,.98), rgba(7,11,8,.99)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.11), 0 34px 100px rgba(0,0,0,.62); }
+.cp-defect-head { padding: 16px 20px 12px; align-items: flex-start; }
+.cp-defect-heading { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.cp-defect-title-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cp-defect-icon { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: #d5b98c; background: rgba(213,185,140,.10); box-shadow: inset 0 0 0 1px rgba(213,185,140,.20); }
+.cp-defect-title-line b { color: #f7f2e7; font-family: var(--font-num); font-size: 21px; font-weight: 400; letter-spacing: .03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cp-defect-level { flex: none; padding: 2px 7px; border-radius: 999px; color: #e3c078; background: rgba(213,185,140,.12); box-shadow: inset 0 0 0 1px rgba(213,185,140,.28); font-size: 8px; }
+.cp-defect-status { flex: none; padding: 2px 7px; border-radius: 999px; color: #97c6b0; background: rgba(127,174,155,.10); box-shadow: inset 0 0 0 1px rgba(127,174,155,.22); font-size: 8px; }
+.cp-defect-sub { color: rgba(244,239,228,.42); font-size: 9px; }
+.cp-defect-close { width: 28px; height: 28px; border: 0; border-radius: 50%; background: rgba(255,255,255,.06); color: rgba(244,239,228,.7); font-size: 19px; line-height: 1; cursor: pointer; }
+.cp-defect-close:hover { color: #e3c078; background: rgba(213,185,140,.13); }
+.cp-defect-body { padding: 0 20px 18px; overflow: auto; }
+.cp-defect-hero { display: grid; grid-template-columns: 410px minmax(0, 1fr); gap: 17px; }
+.cp-defect-media { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.cp-defect-main-img { position: relative; height: 262px; overflow: hidden; border-radius: 9px; background: #0b110d; box-shadow: inset 0 0 0 1px rgba(255,255,255,.09); }
+.cp-defect-main-img img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.cp-defect-box { position: absolute; border: 1.5px solid #e3c078; background: rgba(227,192,120,.10); box-shadow: 0 0 16px rgba(227,192,120,.16); }
+.cp-defect-box span { position: absolute; left: -1px; top: -17px; padding: 1px 5px; border-radius: 3px 3px 3px 0; background: #c8a97e; color: #101512; font-size: 8px; font-weight: 600; white-space: nowrap; }
+.cp-defect-img-tag { position: absolute; left: 8px; top: 8px; padding: 3px 6px; border-radius: 3px; background: rgba(7,11,9,.72); color: rgba(244,239,228,.72); font-size: 7px; }
+.cp-defect-img-level { position: absolute; right: 8px; top: 8px; padding: 3px 7px; border-radius: 999px; background: rgba(7,11,9,.76); color: #e3c078; font-family: var(--font-serif); font-size: 9px; }
+.cp-defect-thumbs { display: flex; align-items: center; gap: 5px; }
+.cp-defect-thumbs img { width: 46px; height: 32px; object-fit: cover; border-radius: 3px; opacity: .55; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.cp-defect-thumbs img.active { opacity: 1; box-shadow: 0 0 0 1px #d5b98c; }
+.cp-defect-thumbs span { margin-left: auto; color: rgba(244,239,228,.32); font-size: 7px; }
+.cp-defect-media-meta { display: flex; justify-content: space-between; color: rgba(244,239,228,.32); font-size: 7px; }
+.cp-defect-summary { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cp-summary-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cp-summary-title span { color: #f7f2e7; font-family: var(--font-serif); font-size: 20px; font-weight: 500; }
+.cp-summary-title b { padding: 2px 7px; border-radius: 4px; color: #c97b63; background: rgba(201,123,99,.12); font-size: 8px; font-weight: 400; }
+.cp-defect-summary p { margin: 0; color: rgba(244,239,228,.62); font-size: 9px; line-height: 1.65; }
+.cp-summary-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: rgba(255,255,255,.06); }
+.cp-summary-stats > div { padding: 7px 9px; background: rgba(11,17,13,.78); }
+.cp-summary-stats span { display: block; color: rgba(244,239,228,.34); font-size: 7px; }
+.cp-summary-stats b { display: block; margin-top: 3px; color: rgba(244,239,228,.86); font-size: 9px; font-weight: 400; }
+.cp-summary-actions { display: flex; gap: 6px; margin-top: auto; }
+.cp-summary-actions button { flex: none; padding: 7px 10px; border: 1px solid rgba(213,185,140,.28); border-radius: 4px; background: transparent; color: rgba(244,239,228,.72); font-size: 8px; cursor: pointer; }
+.cp-summary-actions button.primary { color: #101512; background: #d5b98c; border-color: #d5b98c; }
+.cp-summary-actions button.ghost { margin-left: auto; color: rgba(244,239,228,.4); border-color: transparent; }
+.cp-summary-actions button:disabled { opacity: .55; cursor: wait; }
+.cp-defect-tabs { display: flex; gap: 2px; margin: 12px 0 0; border-bottom: 1px solid rgba(255,255,255,.08); }
+.cp-defect-tabs button { padding: 6px 13px; border: 0; border-bottom: 1px solid transparent; background: transparent; color: rgba(244,239,228,.38); font-size: 9px; cursor: pointer; }
+.cp-defect-tabs button.active { color: #e3c078; border-bottom-color: #e3c078; }
+.cp-defect-tab-panel { padding-top: 11px; }
+.cp-defect-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: rgba(255,255,255,.06); margin-bottom: 9px; }
+.cp-defect-grid > div { padding: 8px 10px; background: rgba(11,17,13,.76); }
+.cp-defect-grid span { display: block; color: rgba(244,239,228,.34); font-size: 7px; }
+.cp-defect-grid b { display: block; margin-top: 3px; color: rgba(244,239,228,.84); font-size: 9px; font-weight: 400; }
+.cp-defect-advice { padding: 9px 11px; border-radius: 6px; background: rgba(213,185,140,.07); box-shadow: inset 0 0 0 1px rgba(213,185,140,.12); }
+.cp-defect-advice span { color: #d5b98c; font-size: 7px; letter-spacing: .08em; }
+.cp-defect-advice p { margin: 5px 0 0; color: rgba(244,239,228,.64); font-size: 9px; line-height: 1.65; }
+.cp-nearby { margin-top: 10px; }
+.cp-nearby-head { display: flex; justify-content: space-between; margin-bottom: 5px; color: rgba(244,239,228,.38); font-size: 7px; }
+.cp-nearby-head b { color: rgba(244,239,228,.28); font-weight: 400; }
+.cp-nearby button { display: flex; align-items: center; gap: 6px; width: 100%; padding: 5px 6px; border: 0; border-top: 1px solid rgba(255,255,255,.06); background: transparent; color: rgba(244,239,228,.7); text-align: left; font-size: 8px; cursor: pointer; }
+.cp-nearby button:hover { background: rgba(255,255,255,.035); }
+.cp-nearby button i { color: #d5b98c; }
+.cp-nearby button em { margin-left: auto; color: #e3c078; font-style: normal; }
+.cp-monitor-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cp-monitor-grid > div { padding: 8px 10px; border-radius: 5px; background: rgba(255,255,255,.025); box-shadow: inset 0 0 0 1px rgba(255,255,255,.045); }
+.cp-monitor-grid span { display: block; color: rgba(244,239,228,.36); font-size: 7px; }
+.cp-monitor-grid b { display: block; margin-top: 3px; color: #f1eadb; font-family: var(--font-num); font-size: 16px; font-weight: 400; }
+.cp-monitor-grid em { display: block; margin-top: 2px; color: rgba(244,239,228,.28); font-size: 6px; font-style: normal; }
+.cp-monitor-trend { margin-top: 8px; padding: 7px 9px; border-radius: 5px; background: rgba(255,255,255,.025); }
+.cp-monitor-trend svg { display: block; width: 100%; height: 40px; }
+.cp-related-alarms { margin-top: 8px; }
+.cp-related-alarm { display: flex; align-items: center; gap: 7px; padding: 5px 0; border-top: 1px solid rgba(255,255,255,.06); font-size: 8px; }
+.cp-related-alarm i { padding: 1px 4px; border-radius: 3px; background: rgba(201,123,99,.14); color: #c97b63; font-style: normal; }
+.cp-related-alarm span { flex: 1; color: rgba(244,239,228,.62); }
+.cp-related-alarm em { color: rgba(244,239,228,.3); font-size: 7px; font-style: normal; }
+.cp-timeline { display: flex; flex-direction: column; padding: 2px 0; }
+.cp-timeline-item { position: relative; display: flex; gap: 10px; padding: 0 0 12px 14px; border-left: 1px solid rgba(213,185,140,.24); }
+.cp-timeline-item:last-child { border-left-color: transparent; padding-bottom: 2px; }
+.cp-timeline-dot { position: absolute; left: -4px; top: 2px; width: 7px; height: 7px; border-radius: 50%; background: #d5b98c; box-shadow: 0 0 8px rgba(213,185,140,.4); }
+.cp-timeline-item b { color: rgba(244,239,228,.8); font-size: 9px; font-weight: 500; }
+.cp-timeline-item p { margin: 3px 0 2px; color: rgba(244,239,228,.48); font-size: 8px; line-height: 1.5; }
+.cp-timeline-item em { color: rgba(244,239,228,.28); font-size: 7px; font-style: normal; }
+@media (max-width: 860px) {
+  .cp-defect-modal { width: calc(100vw - 22px); }
+  .cp-defect-hero { grid-template-columns: 1fr; }
+  .cp-defect-main-img { height: 210px; }
+  .cp-defect-grid { grid-template-columns: 1fr 1fr; }
+  .cp-defect-body { padding: 0 14px 14px; }
+}
+
+
+
+/* 卡片紧凑度微调 */
+.cp-panel { padding: 14px 16px 11px; }
+.cp-card-head { padding-bottom: 7px; margin-bottom: 7px; }
+.cp-card-foot { padding-top: 6px; margin-top: 5px; }
+.cp-op { gap: 5px; }
+.cp-gauge { width: 76px; height: 76px; }
+.cp-gauge-core b { font-size: 19px; }
+.cp-gauge-core em { font-size: 6px; margin-top: 3px; }
+.cp-op-gap b { font-size: 14px; }
+.cp-spark-wrap { padding: 3px 6px 2px; }
+.cp-spark { height: 21px; }
+.cp-mini { padding: 3px 5px; }
+.cp-mini b { font-size: 12px; }
+.cp-mini em { display: none; }
+.cp-mini-grid { gap: 4px; }
+.cp-patrol-hero { gap: 10px; }
+.cp-ring { width: 66px; height: 66px; }
+.cp-ring b { font-size: 16px; }
+.cp-patrol-facts b { font-size: 14px; }
+.cp-task-spark .cp-spark { height: 18px; }
+.cp-task-list-compact { gap: 2px; }
+.cp-parts-hero { gap: 10px; margin-bottom: 1px; }
+.cp-parts-total b { font-size: 27px; }
+.cp-parts-body .cp-part { padding: 2px 0; }
+.cp-parts-body .cp-part-list { gap: 2px; }
+.cp-disease-metrics b { font-size: 13px; }
+.cp-disease-hero { margin-bottom: 5px; }
+.cp-alert-rich { gap: 5px; }
+.cp-alert-levels { gap: 3px; }
+.cp-alert-rich .cp-alert { padding: 3px 4px; }
+.cp-risk-hero { margin-bottom: 5px; }
+.cp-levels { gap: 5px; }
+
+
+.cp-map-frame { filter: brightness(1.2) saturate(.95) contrast(1); }
+.cp.mode-cesium .cp-map-frame { filter: brightness(.92) saturate(1.08) contrast(1.04); }
+.cp.mode-vr .cp-map-frame { filter: brightness(.9) saturate(1.05) contrast(1.02); }
+.cp.mode-cesium .cp-map-wash { background: radial-gradient(80% 70% at 20% 10%, rgba(202,220,210,.04), transparent 55%), radial-gradient(70% 60% at 90% 90%, rgba(200,169,126,.04), transparent 60%); }
 
 </style>

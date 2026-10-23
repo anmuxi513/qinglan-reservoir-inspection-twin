@@ -5,6 +5,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRe
 import { VRButton } from 'three/examples/jsm/webxr/VRButton.js';
 import * as FX from './effects.js';
 import { CATEGORY_NAME, LEVEL_NAME, STATUS_NAME, LEVEL_COLOR } from './mockData.js';
+import { defectIconSvg } from '../utils/defectIcons.js';
 
 export const BASE_ELEV = 87.0;
 export const CREST_ELEV = 133.8;
@@ -1166,6 +1167,25 @@ export class DamScene {
     this.defectGroup.add(pickMesh);
     this.pickMesh = pickMesh;
 
+    // 每处病害增加一根微弱光柱，增强三维定位感
+    this.defectBeams = [];
+    this.defectList.forEach((d) => {
+      const beam = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.42, 0.9, 22, 8, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: LEVEL_COLOR[d.level] || '#22d3ee',
+          transparent: true,
+          opacity: 0.20,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        }),
+      );
+      beam.position.copy(d.world).add(new THREE.Vector3(0, 11, 0));
+      this.defectGroup.add(beam);
+      this.defectBeams.push(beam);
+    });
+
     // 每处病害保留一个可直接悬浮/点击的标签，避免小光点难以命中
     this.defectLabels = [];
     this.defectList.forEach((d) => {
@@ -1173,7 +1193,8 @@ export class DamScene {
       btn.type = 'button';
       btn.className = 'twin-defect-label';
       btn.style.setProperty('--level-color', LEVEL_COLOR[d.level] || '#22d3ee');
-      btn.textContent = d.code || d.category || '病害';
+      btn.setAttribute('aria-label', d.code || d.category || '病害');
+      btn.innerHTML = '<i class="twin-pin">' + defectIconSvg(d.category, LEVEL_COLOR[d.level] || '#22d3ee', 14) + '<span></span></i><b>' + (d.code || d.category || '病害') + '</b>';
       btn.addEventListener('pointerenter', (ev) => {
         if (this.cb.onHoverDefect) this.cb.onHoverDefect(d, { x: ev.clientX, y: ev.clientY });
       });
@@ -1213,6 +1234,11 @@ export class DamScene {
     this.ringMesh.instanceMatrix.needsUpdate = true;
     if (force) this.ringMesh.instanceMatrix.needsUpdate = true;
     this.ringMat.uniforms.uTime.value = t;
+    if (this.defectBeams) {
+      this.defectBeams.forEach((b, i) => {
+        b.material.opacity = 0.10 + 0.13 * (0.5 + 0.5 * Math.sin(t * 1.8 + i * 0.8));
+      });
+    }
   }
 
   _setRingLit(d, lit) {
@@ -1248,7 +1274,7 @@ export class DamScene {
     const el = document.createElement('div');
     el.className = 'twin-defect-label';
     el.style.setProperty('--lv-color', LEVEL_COLOR[d.level] || '#22d3ee');
-    el.innerHTML = '<b>' + (d.code || '') + '</b><em>' + (CATEGORY_NAME[d.category] || d.category) + ' · ' + (LEVEL_NAME[d.level] || d.level) + '</em>';
+    el.innerHTML = '<i class="twin-pin">' + defectIconSvg(d.category, LEVEL_COLOR[d.level] || '#22d3ee', 14) + '</i><b>' + (d.code || '') + '</b><em>' + (CATEGORY_NAME[d.category] || d.category) + ' · ' + (LEVEL_NAME[d.level] || d.level) + '</em>';
     const label = new CSS2DObject(el);
     label.position.copy(d.world).add(new THREE.Vector3(0, 6, 0));
     this.defectGroup.add(label);

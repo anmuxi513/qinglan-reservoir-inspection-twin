@@ -173,6 +173,10 @@ function onEmbedMessage(event) {
   const data = event.data || {}
   if (data.type === 'vr-rotate' && autoRotate.value !== !!data.autoRotate) toggleAutoRotate()
   if (data.type === 'vr-stereo' && stereo.value !== !!data.stereo) toggleStereo()
+  if (data.type === 'vr-focus' && data.code) {
+    const item = pano.value && pano.value.focusHotspot(data.code)
+    if (item) { selected.value = item; autoRotate.value = false }
+  }
   if (data.type === 'vr-scene') {
     const target = scenes.find((s) => s.label === data.label)
     if (target) goScene(target)

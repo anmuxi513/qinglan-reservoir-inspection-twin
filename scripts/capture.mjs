@@ -53,6 +53,7 @@ await send('Runtime.enable');
 const ROUTE_MAP = {
   'dashboard-cesium': 'dashboard',
   'dashboard-vr': 'dashboard',
+  'dashboard-detail': 'dashboard',
   'inspection-dark': 'inspection',
   'inspection-detail': 'inspection',
   'inspection-settings': 'inspection',
@@ -84,6 +85,12 @@ for (const page of PAGES) {
     });
   }
 
+  if (page === 'dashboard-detail') {
+    await sleep(1200);
+    const r = await send('Runtime.evaluate', { expression: "(() => { const f=document.querySelector('iframe'); const d=f&&f.contentWindow&&f.contentWindow.document; const el=d&&d.querySelector('.twin-defect-label'); if(!el) return 'no-label'; el.click(); return 'clicked'; })()", returnByValue: true });
+    console.log('detail click:', r.result.value);
+    await sleep(1800);
+  }
   if (page === 'dashboard-cesium' || page === 'dashboard-vr') {
     const label = page === 'dashboard-cesium' ? 'Cesium 实景' : '720° 全景';
     console.log('stage click:', await clickByText(label));

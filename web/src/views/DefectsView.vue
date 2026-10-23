@@ -99,8 +99,8 @@
             </div>
             <el-image
               class="detail-image"
-              :src="detail.imageUrl"
-              :preview-src-list="[detail.imageUrl]"
+              :src="detailImage"
+              :preview-src-list="[detailImage]"
               fit="cover"
             />
           </div>
@@ -197,6 +197,7 @@ import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Check, Close, DocumentAdd, InfoFilled, Refresh, Search } from '@element-plus/icons-vue'
 import { createWorkorder, fetchDefectDetail, fetchDefects, reviewDefect } from '@/api'
+import { getDefectShowcase } from '@/data/defectShowcase'
 import { useUserStore } from '@/stores/user'
 import { can, PERMISSIONS } from '@/utils/permission'
 import {
@@ -239,6 +240,7 @@ const summaryStats = computed(() => [
 const drawerVisible = ref(false)
 const detailLoading = ref(false)
 const detail = ref(null)
+const detailImage = computed(() => (detail.value && (getDefectShowcase(detail.value.id || detail.value.code) || {}).image) || (detail.value && detail.value.imageUrl) || '')
 const reviewLoading = ref(false)
 
 const workorderVisible = ref(false)

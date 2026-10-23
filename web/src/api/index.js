@@ -140,6 +140,14 @@ export function fetchDefectsGeo() {
   )
 }
 
+/* ---------------- 工单 ---------------- */
+export function createWorkOrder(data) {
+  return withFallback(
+    () => client.post('/workorders', data),
+    () => Promise.resolve({ id: Date.now(), code: 'WO-DEMO-' + Date.now(), status: 'PENDING' })
+  )
+}
+
 /* ---------------- 告警 ---------------- */
 export function fetchAlarms() {
   return withFallback(
