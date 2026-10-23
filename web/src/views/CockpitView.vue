@@ -350,10 +350,10 @@ const hoverMarker = ref(null)
 const hoverMarkerPos = reactive({ x: 0, y: 0 })
 const markerTipStyle = computed(() => {
   const W = 256
-  const H = 92
   return {
     left: Math.min(Math.max(14, hoverMarkerPos.x - W / 2), window.innerWidth - W - 14) + 'px',
-    top: Math.min(Math.max(14, hoverMarkerPos.y - H - 12), window.innerHeight - H - 14) + 'px'
+    top: Math.max(96, hoverMarkerPos.y - 8) + 'px',
+    transform: 'translateY(-100%)'
   }
 })
 const defectModalVisible = ref(false)

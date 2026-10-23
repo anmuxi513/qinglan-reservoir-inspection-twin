@@ -136,6 +136,17 @@ export class PanoramaScene {
     return this.pinTextures[url];
   }
 
+  _hotspotAnchor(item, e) {
+    const sprite = this.sprites.find((s) => s.userData && s.userData.item === item);
+    if (!sprite || !this.camera || !this.renderer) return { x: e.clientX, y: e.clientY };
+    const v = sprite.position.clone().project(this.camera);
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    return {
+      x: (v.x * 0.5 + 0.5) * rect.width + rect.left,
+      y: (-v.y * 0.5 + 0.5) * rect.height + rect.top - 28,
+    };
+  }
+
   _roundRect(ctx, x, y, w, h, r) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -167,7 +178,7 @@ export class PanoramaScene {
         const item = this._pickItem(e);
         if (item === this._hoverItem) return;
         this._hoverItem = item;
-        if (this.cb.onHotspotHover) this.cb.onHotspotHover(item, { x: e.clientX, y: e.clientY });
+        if (this.cb.onHotspotHover) this.cb.onHotspotHover(item, this._hotspotAnchor(item, e));
         return;
       }
       const dx = e.clientX - this.last.x;

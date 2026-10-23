@@ -468,14 +468,28 @@ function onCesiumLeave() {
 
 function onHover(movement) {
   if (!viewerRef || !movement.endPosition) return;
-  const defect = defectFromPick(viewerRef.scene.pick(movement.endPosition));
+  const picked = viewerRef.scene.pick(movement.endPosition);
+  const defect = defectFromPick(picked);
   const id = defect ? defect.id : null;
   if (String(id) === String(lastHoverDefectId)) return;
   lastHoverDefectId = id;
+  let x = movement.endPosition.x;
+  let y = movement.endPosition.y;
+  // 以 billboard 的实体锚点定位，避免跟随鼠标落点错位
+  try {
+    if (picked && picked.id && picked.id.position) {
+      const cart = picked.id.position.getValue(viewerRef.clock.currentTime);
+      const pixel = viewerRef.scene.cartesianToCanvasCoordinates(cart);
+      if (pixel) {
+        x = pixel.x;
+        y = pixel.y - 44;
+      }
+    }
+  } catch (e) { /* 回退到鼠标位置 */ }
   postSceneMarker('scene-marker-hover', {
     marker: markerPayload(defect),
-    x: movement.endPosition.x,
-    y: movement.endPosition.y,
+    x,
+    y,
   });
 }
 

@@ -1238,9 +1238,11 @@ export class DamScene {
       btn.className = 'twin-defect-label';
       btn.style.setProperty('--level-color', LEVEL_COLOR[d.level] || '#22d3ee');
       btn.setAttribute('aria-label', d.code || d.category || '病害');
+      btn.dataset.defectId = String(d.id);
       btn.innerHTML = '<img class="twin-pin-img" src="' + defectPinForLevel(d.level) + '" alt="">';
       btn.addEventListener('pointerenter', (ev) => {
-        if (this.cb.onHoverDefect) this.cb.onHoverDefect(d, { x: ev.clientX, y: ev.clientY });
+        const r = btn.getBoundingClientRect();
+        if (this.cb.onHoverDefect) this.cb.onHoverDefect(d, { x: r.left + r.width / 2, y: r.top });
       });
       btn.addEventListener('pointerleave', () => {
         if (this.cb.onHoverDefect) this.cb.onHoverDefect(null, null);
@@ -1528,7 +1530,13 @@ export class DamScene {
       const id = d ? d.id : null;
       if (id === this._hoverDefectId) return;
       this._hoverDefectId = id;
-      if (this.cb.onHoverDefect) this.cb.onHoverDefect(d, { x: e.clientX, y: e.clientY });
+      let pos = { x: e.clientX, y: e.clientY };
+      const labelEl = this.container && this.container.querySelector('.twin-defect-label[data-defect-id="' + d.id + '"]');
+      if (labelEl) {
+        const r = labelEl.getBoundingClientRect();
+        pos = { x: r.left + r.width / 2, y: r.top };
+      }
+      if (this.cb.onHoverDefect) this.cb.onHoverDefect(d, pos);
     };
     this._onLeave = () => {
       if (this._hoverDefectId === null) return;
