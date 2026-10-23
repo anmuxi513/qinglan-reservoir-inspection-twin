@@ -540,6 +540,8 @@ function onKeydown(e) {
   }
 }
 
+function onPointerLeave() { notifyParent('scene-marker-hover', { marker: null }) }
+
 function onEmbedMessage(event) {
   const data = event.data || {}
   if (data.type === 'twin-layer' && typeof data.key === 'string' && Object.prototype.hasOwnProperty.call(layers, data.key)) {
@@ -557,6 +559,7 @@ onMounted(async () => {
   await initScene()
   await loadData()
   window.addEventListener('keydown', onKeydown)
+  document.documentElement.addEventListener('pointerleave', onPointerLeave)
   statsTimer = setInterval(() => {
     if (!scene.value) return
     const s = scene.value.getStats()
@@ -568,6 +571,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   window.removeEventListener('message', onEmbedMessage)
   window.removeEventListener('keydown', onKeydown)
+  document.documentElement.removeEventListener('pointerleave', onPointerLeave)
   if (statsTimer) clearInterval(statsTimer)
   closePanorama()
   if (scene.value) {

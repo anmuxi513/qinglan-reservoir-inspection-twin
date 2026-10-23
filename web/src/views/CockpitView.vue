@@ -10,6 +10,7 @@
         :title="activeStageMeta.label"
         allow="fullscreen; xr-spatial-tracking"
         @load="syncLayers"
+        @pointerleave="clearHoverMarker"
       ></iframe>
       <div class="cp-map-wash"></div>
       <div class="cp-map-vignette"></div>
@@ -507,6 +508,8 @@ function taskStatusText(status) {
 }
 function onRangeChange() { /* 点击查询后统一刷新 */ }
 function applyRange() { load() }
+
+function clearHoverMarker() { hoverMarker.value = null }
 
 function onFrameMessage(event) {
   if (frameRef.value && event.source !== frameRef.value.contentWindow) return

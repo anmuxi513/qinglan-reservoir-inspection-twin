@@ -1543,8 +1543,6 @@ export class DamScene {
       this._hoverDefectId = null;
       if (this.cb.onHoverDefect) this.cb.onHoverDefect(null, null);
     };
-    dom.addEventListener('pointermove', this._onMove);
-    dom.addEventListener('pointerleave', this._onLeave);
 
     this._resize = () => {
       const w = this.container.clientWidth;
