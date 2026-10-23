@@ -73,7 +73,7 @@
 - AI：Python FastAPI + OpenCV
 - 接入：DJI 上云 API 桥接（当前 simulator 模式）
 - 数据：默认 H2 文件数据库；提供 MySQL profile 与 Docker 部署
-- 测试：接口冒烟、RBAC 权限矩阵、页面审计、Playwright/Chrome 截图
+- 测试：接口冒烟、RBAC 权限矩阵、页面审计
 
 ---
 
@@ -87,8 +87,8 @@
 ├─ integration/  DJI 桥接与模拟器
 ├─ data/         schema.sql / seed.sql / 校验脚本
 ├─ deploy/       Docker、Nginx、环境变量
-├─ docs/         14 份中文文档 + 17 张实测截图
-├─ scripts/      启动、构建、冒烟、重置数据、截图、页面审计
+├─ docs/         14 份中文文档
+├─ scripts/      启动、构建、冒烟、重置数据、页面审计
 ├─ tests/        接口与权限测试
 └─ README.md
 ```
@@ -179,21 +179,7 @@ cd integration\dji
 
 ---
 
-## 8. 当前截图
-
-![数字孪生大屏](docs/images/mvp/preview-mvp-dashboard.png)
-
-![智能巡检](docs/images/mvp/preview-mvp-inspection.png)
-
-![病害管理](docs/images/mvp/preview-mvp-defects.png)
-
-![监测预警](docs/images/mvp/preview-mvp-monitor.png)
-
-更多截图见 [docs/images/mvp](docs/images/mvp)。
-
----
-
-## 9. 验证
+## 8. 验证
 
 ```powershell
 # 页面审计：7 个主页面 + 3 个嵌入页
@@ -209,7 +195,7 @@ node scripts/audit-pages.mjs
 
 ---
 
-## 10. 说明
+## 9. 说明
 
-本仓库只保留当前 V5.0 版本的代码、文档与截图。  
-历史设计原型、旧版大屏截图、旧后台页面和废弃路由已清理。
+本仓库只保留当前 V5.0 版本的代码与文档。  
+历史设计原型、旧后台页面和废弃路由已清理。

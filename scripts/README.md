@@ -8,7 +8,6 @@
 | reset-data.ps1 | 停止 server，清空 H2 数据与上传，重启后自动写回种子 |
 | audit-pages.mjs | 逐页采集接口失败/控制台错误，输出连通性审计（0 问题为通过） |
 | generate-panorama.mjs | 可选：从 /embed/twin 三维场景抓取 6 面 Cube 全景（用于自定义实景全景） |
-| capture.mjs | 无头 Chrome 截图，输出 docs/images/mvp/ |
 
 使用：
 
@@ -18,9 +17,6 @@ cd C:\Users\cc\Desktop\CC\水利智能巡检
 .\scripts\smoke-test.ps1
 .\scripts\reset-data.ps1
 
-# 截图
-node .\scripts\capture.mjs "C:\Users\cc\Desktop\CC\水利智能巡检" "dashboard,dashboard-cesium,dashboard-vr,inspection,defects,monitor,users,ai-service,dji-bridge"
-node .\scripts\capture.mjs "C:\Users\cc\Desktop\CC\水利智能巡检" "dashboard,defects,inspection"
 ```
 
 > 所有 .ps1 使用 UTF-8 with BOM（Windows PowerShell 5.1 中文兼容）；.mjs 使用 UTF-8 no BOM。

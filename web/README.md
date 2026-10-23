@@ -92,13 +92,3 @@ npm run build
 当前 Node 24 构建环境可用；如遇 Vite 随机数报错，使用仓库约定的 Node 24。
 
 ---
-
-## 6. 相关脚本
-
-```powershell
-# 页面审计
-node ..\scripts\audit-pages.mjs
-
-# 主要截图
-node ..\scripts\capture.mjs .. dashboard,inspection,defects,monitor
-```
