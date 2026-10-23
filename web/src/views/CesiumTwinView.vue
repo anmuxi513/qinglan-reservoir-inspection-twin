@@ -148,6 +148,7 @@ const triangleText = ref('—')
 
 let viewerRef = null
 let clickHandler = null
+let wheelHandler = null
 let lastHoverDefectId = null
 let resizeObserver = null
 let fpsTimer = null
@@ -209,6 +210,8 @@ async function initViewer() {
     v.scene.screenSpaceCameraController.enableTilt = true
     v.scene.screenSpaceCameraController.enableZoom = true
     v.scene.screenSpaceCameraController.enableCollisionDetection = false
+    v.scene.screenSpaceCameraController.enableZoom = false
+    setupCenterZoom(v)
     // 全球底图：使用 Cesium 自带离线 NaturalEarthII 影像（无需 ion token / 在线地图）
     try {
       const worldImagery = await Cesium.TileMapServiceImageryProvider.fromUrl(
@@ -311,6 +314,18 @@ async function initViewer() {
   }
 }
 
+
+function setupCenterZoom(v) {
+  const canvas = v.scene.canvas;
+  wheelHandler = (e) => {
+    e.preventDefault();
+    const height = v.camera.positionCartographic && v.camera.positionCartographic.height
+    const step = Math.max(40, (Number(height) || 1000) * 0.12);
+    if (e.deltaY < 0) v.camera.zoomIn(step);
+    else v.camera.zoomOut(step);
+  };
+  canvas.addEventListener('wheel', wheelHandler, { passive: false });
+}
 
 async function loadExternalModels() {
   if (!viewerRef || !enuFrame.value) return;
@@ -645,6 +660,7 @@ onBeforeUnmount(() => {
   if (fpsTimer) clearInterval(fpsTimer)
   if (resizeObserver) resizeObserver.disconnect()
   if (clickHandler) clickHandler.destroy()
+  if (wheelHandler && viewerRef && viewerRef.scene.canvas) viewerRef.scene.canvas.removeEventListener('wheel', wheelHandler)
   if (viewerRef) {
     try { viewerRef.destroy() } catch (e) { /* ignore */ }
     viewerRef = null

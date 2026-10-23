@@ -130,3 +130,10 @@ body.embed-mode .vr-stage { inset: 0 !important; }
 .twin-defect-label em { display: none !important; }
 
 .twin-defect-label::before { display: none !important; }
+
+.twin-defect-label { pointer-events: auto !important; }
+.twin-defect-label .twin-pin-img { pointer-events: auto !important; }
+
+@keyframes twin-icon-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.09); } }
+.twin-defect-label .twin-pin-img { animation: twin-icon-breathe 2.1s ease-in-out infinite; transform-origin: 50% 62%; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .twin-defect-label .twin-pin-img { animation: none; } }
