@@ -47,7 +47,7 @@ await send('Runtime.enable');
 await send('Page.navigate', { url: 'http://127.0.0.1:5173/login' });
 await sleep(2000);
 await send('Runtime.evaluate', { expression: "localStorage.setItem('hc_token'," + JSON.stringify(token) + ");localStorage.setItem('hc_user'," + JSON.stringify(JSON.stringify(user)) + ")" });
-await send('Page.navigate', { url: 'http://127.0.0.1:5173/twin' });
+await send('Page.navigate', { url: 'http://127.0.0.1:5173/embed/twin?embed=1' });
 await sleep(7000);
 const check = await send('Runtime.evaluate', { expression: 'typeof window.__capturePanorama', returnByValue: true });
 console.log('capture hook:', check.result.value);

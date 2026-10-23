@@ -390,7 +390,7 @@ async function initScene() {
 }
 
 function enterVR() {
-  router.push('/vr')
+  router.push('/embed/vr?embed=1')
 }
 
 async function loadData() {

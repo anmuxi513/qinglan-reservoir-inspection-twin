@@ -5,12 +5,6 @@ import { canAccessPath, normalizeRole } from '@/utils/permission'
 
 const routes = [
   {
-    path: '/login',
-    name: 'login',
-    component: () => import('@/views/LoginView.vue'),
-    meta: { public: true, title: '登录' }
-  },
-  {
     path: '/dashboard',
     name: 'cockpit',
     component: () => import('@/views/CockpitView.vue'),
@@ -99,14 +93,11 @@ router.beforeEach(async (to) => {
   document.title = to.meta.title ? to.meta.title + ' · ' + systemName : systemName
 
   // 1) 演示模式：完全去掉登录校验；无用户时直接注入本地演示管理员
-  if (to.path === '/login') {
-    return { path: '/dashboard' }
-  }
   if (!to.meta.public && !userStore.user) {
     userStore.ensureDemoUser()
   }
 
-  // 2) 角色权限校验（/twin、/cesium 对所有角色开放）
+  // 2) 角色权限校验（/users 仅超管，其余默认可见）
   if (!to.meta.public) {
     const role = normalizeRole(
       userStore.user ? userStore.user.role : '',

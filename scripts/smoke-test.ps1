@@ -22,7 +22,7 @@ try {
 if ($token) {
   $H = @{ Authorization = "Bearer $token" }
   foreach ($item in @(
-    @{ n='驾驶舱'; u='dashboard/overview' },
+    @{ n='数字孪生大屏'; u='dashboard/overview' },
     @{ n='地标 12'; u='landmarks' },
     @{ n='巡检任务'; u='tasks' },
     @{ n='病害列表'; u='defects?page=1&size=5' },

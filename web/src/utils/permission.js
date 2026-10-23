@@ -55,7 +55,7 @@ const ROLE_PERMISSIONS = {
   READONLY_EXPERT: []
 }
 
-/** 菜单/路由访问控制：未列出的路径默认所有角色可见（/twin、/cesium 对所有角色开放） */
+/** 菜单/路由访问控制：未列出的路径默认所有角色可见 */
 const ROUTE_ALLOWED_ROLES = {
   '/users': ['SUPER_ADMIN']
 }
@@ -93,7 +93,7 @@ const HOME_PATHS = {
   INSPECTOR: '/inspection',
   DUTY_DISPATCHER: '/monitor',
   UNIT_LEADER: '/dashboard',
-  READONLY_EXPERT: '/twin'
+  READONLY_EXPERT: '/dashboard'
 }
 
 /** 把后端 role / roleName 统一为 6 类角色枚举，无法识别返回空字符串 */
@@ -138,7 +138,7 @@ export function hasWritePermission(roleOrUser) {
   return permissions.some(function (code) { return ALL_WRITE_PERMISSIONS.indexOf(code) >= 0 })
 }
 
-/** 路由/菜单是否可访问（/users 仅超管；/twin、/cesium 等默认全角色可见） */
+/** 路由/菜单是否可访问（/users 仅超管，其余默认可见） */
 export function canAccessPath(roleOrUser, path) {
   const allowed = ROUTE_ALLOWED_ROLES[path]
   if (!allowed) return true
@@ -161,7 +161,7 @@ export function homePathForRole(roleOrUser) {
 
 /** 可访问菜单路径集合（供布局层过滤菜单） */
 export function visibleMenuPaths(roleOrUser) {
-  return ['/dashboard', '/twin', '/cesium', '/inspection', '/defects', '/monitor', '/ai-service', '/dji-bridge', '/users'].filter(function (path) {
+  return ['/dashboard', '/inspection', '/defects', '/monitor', '/ai-service', '/dji-bridge', '/users'].filter(function (path) {
     return canAccessPath(roleOrUser, path)
   })
 }

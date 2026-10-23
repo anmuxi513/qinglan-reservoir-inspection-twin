@@ -1655,7 +1655,7 @@ export class DamScene {
   // ======================= 360 全景抓取 =======================
   /**
    * 从坝区中心用 CubeCamera 抓 6 面 360 环境图，返回 dataURL。
-   * 用于 /vr 页面生成“真实三维场景”的桌面全景，而不是程序化贴图。
+   * 用于 /embed/vr 页面生成“真实三维场景”的桌面全景，而不是程序化贴图。
    */
   async captureCubePanorama(size = 1536, position = null) {
     const renderer = this.renderer;
