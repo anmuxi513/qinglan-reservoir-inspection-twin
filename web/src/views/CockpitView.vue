@@ -275,13 +275,20 @@
           <div v-else-if="detailData" class="cp-defect-body">
             <div class="cp-defect-hero">
               <div class="cp-defect-media">
+                <div class="cp-defect-media-head">
+                  <span>现场影像 · AI 识别</span>
+                  <button type="button" @click.stop="imagePreview = true">↗ 放大查看</button>
+                </div>
                 <div class="cp-defect-main-img" title="点击放大查看" @click="imagePreview = true">
                   <img :src="modalActiveImage" alt="" @error="$event.target.style.display='none'" />
                   <div v-for="(b, i) in modalBoxes" :key="i" class="cp-defect-box" :style="overlayStyle(b)"><span>{{ b.label }} {{ Math.round(b.conf * 100) }}%</span></div>
-                  <span class="cp-defect-img-tag">AI 识别影像 · 点击放大</span>
+                  <span class="cp-defect-img-count">{{ galleryIndex + 1 }} / {{ modalGallery.length }}</span>
                   <span class="cp-defect-img-level">{{ formatLevel(detailData.level) }}</span>
                 </div>
-                <div class="cp-defect-thumbs"><button v-for="(img, i) in modalGallery" :key="i" type="button" :class="{ active: i === galleryIndex }" @click="galleryIndex = i"><img :src="img" alt="" /></button><span>现场照片 {{ modalGallery.length }} 张</span></div>
+                <div class="cp-defect-thumbs">
+                  <button v-for="(img, i) in modalGallery" :key="i" type="button" :class="{ active: i === galleryIndex }" @click="galleryIndex = i"><img :src="img" alt="" /></button>
+                  <span>点击缩略图切换 · {{ modalGallery.length }} 张现场照片</span>
+                </div>
                 <div class="cp-defect-media-meta"><span>来源：{{ modalSource }}</span><span>识别：{{ modalDetectedAt }}</span></div>
               </div>
               <div class="cp-defect-summary">
@@ -1682,5 +1689,35 @@ button:focus-visible { outline: 1px solid var(--glass-gold); outline-offset: 3px
 
 
 .cp-marker-tip::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 9px; height: 9px; transform: translateX(-50%) rotate(45deg); background: rgba(7,11,8,.97); border-right: 1px solid rgba(213,185,140,.26); border-bottom: 1px solid rgba(213,185,140,.26); }
+
+
+/* ===== V9 弹窗影像区重做 ===== */
+.cp-defect-modal { width: min(1400px, 96vw); height: min(880px, 92vh); }
+.cp-defect-hero { grid-template-columns: minmax(0, 1.15fr) minmax(360px, .85fr); gap: 24px; }
+.cp-defect-media { gap: 8px; }
+.cp-defect-media-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: rgba(244,239,228,.52); font-size: 11px; letter-spacing: .04em; }
+.cp-defect-media-head button { border: 1px solid rgba(213,185,140,.28); border-radius: 999px; padding: 4px 9px; background: rgba(213,185,140,.06); color: #e3c078; font-size: 9px; cursor: pointer; }
+.cp-defect-media-head button:hover { background: rgba(213,185,140,.14); }
+.cp-defect-main-img { height: clamp(280px, 40vh, 410px); background: radial-gradient(circle at 50% 45%, rgba(48,62,48,.35), rgba(3,7,4,.96) 72%); }
+.cp-defect-main-img img { object-fit: contain; }
+.cp-defect-main-img::after { display: none !important; }
+.cp-defect-img-count { position: absolute; right: 10px; bottom: 10px; padding: 3px 8px; border-radius: 999px; background: rgba(7,11,9,.72); color: rgba(244,239,228,.72); font-size: 9px; letter-spacing: .05em; }
+.cp-defect-thumbs { padding-top: 2px; }
+.cp-defect-thumbs button { width: 78px; height: 54px; border-radius: 5px; opacity: .6; }
+.cp-defect-thumbs button.active { opacity: 1; box-shadow: 0 0 0 1px #d5b98c, 0 4px 12px rgba(0,0,0,.35); }
+.cp-defect-thumbs span { margin-left: 8px; color: rgba(244,239,228,.36); font-size: 9px; }
+.cp-defect-media-meta { font-size: 9px; }
+.cp-defect-modal.fullscreen .cp-defect-main-img { height: clamp(360px, 52vh, 560px); }
+.cp-defect-modal.fullscreen .cp-defect-hero { grid-template-columns: minmax(0, 1.25fr) minmax(380px, .75fr); }
+@media (max-width: 1000px) {
+  .cp-defect-hero, .cp-defect-modal.fullscreen .cp-defect-hero { grid-template-columns: 1fr; }
+  .cp-defect-main-img, .cp-defect-modal.fullscreen .cp-defect-main-img { height: clamp(240px, 34vh, 360px); }
+}
+
+
+.cp-defect-media { min-height: 0; }
+.cp-defect-main-img { flex: 0 0 clamp(280px, 40vh, 410px); min-height: 280px; height: auto !important; }
+.cp-defect-thumbs { flex: none; }
+.cp-defect-modal.fullscreen .cp-defect-main-img { flex-basis: clamp(360px, 52vh, 560px); min-height: 360px; }
 
 </style>
