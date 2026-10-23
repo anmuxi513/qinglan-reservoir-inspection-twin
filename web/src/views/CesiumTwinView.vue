@@ -109,7 +109,7 @@ import 'cesium/Build/Cesium/Widgets/widgets.css'
 import { ElMessage } from 'element-plus'
 import { fetchDefectsGeo, fetchDefectDetail } from '@/api'
 import { getDefectShowcase } from '@/data/defectShowcase'
-import { defectIconDataUri } from '@/utils/defectIcons'
+import { defectPinForLevel } from '@/utils/defectIcons'
 import {
   CATEGORY_MAP, LEVEL_TAG, DEFECT_STATUS_TAG,
   formatCategory, formatDefectStatus, formatSize, formatConfidence,
@@ -301,12 +301,36 @@ async function initViewer() {
 
     loading.value = false
     await loadTilesets()
+    loadExternalModels()
     loadDefects()
   } catch (e) {
     loading.value = false
     errorMsg.value = (e && e.message) ? e.message : String(e)
     // eslint-disable-next-line no-console
     console.error('[cesium] 初始化失败', e)
+  }
+}
+
+
+async function loadExternalModels() {
+  if (!viewerRef || !enuFrame.value) return;
+  const specs = [
+    { url: '/models/power-station.glb', x: -155, y: -95, z: 1, scale: 16, label: '坝后电站' },
+    { url: '/models/hydraulic-a.glb', x: 255, y: -35, z: 1, scale: 10, label: '泄水闸室' },
+    { url: '/models/hydraulic-d.glb', x: 145, y: -85, z: 1, scale: 10, label: '管理区建筑' },
+  ];
+  for (const spec of specs) {
+    try {
+      const model = await Cesium.Model.fromGltfAsync({ url: spec.url });
+      if (destroyed || !viewerRef) return;
+      const translation = Cesium.Matrix4.fromTranslation(new Cesium.Cartesian3(spec.x, spec.y, spec.z));
+      model.modelMatrix = Cesium.Matrix4.multiply(enuFrame.value, translation, new Cesium.Matrix4());
+      model.scale = spec.scale;
+      model.minimumPixelSize = 18;
+      viewerRef.scene.primitives.add(model);
+    } catch (e) {
+      // 单个 GLB 失败不阻塞主场景
+    }
   }
 }
 
@@ -390,16 +414,17 @@ function renderDefectEntities() {
       return
     }
     const color = Cesium.Color.fromCssColorString(levelColor(d.level))
-    const icon = defectIconDataUri(d.category, levelColor(d.level), 64)
+    const icon = defectPinForLevel(d.level)
     const entity = v.entities.add({
       id: 'defect-' + d.id,
       name: d.code || d.id,
       position: cart,
       billboard: {
         image: icon,
-        width: 38,
-        height: 38,
-        verticalOrigin: Cesium.VerticalOrigin.CENTER,
+        width: 28,
+        height: 39,
+        verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+        pixelOffset: new Cesium.Cartesian2(0, 4),
         disableDepthTestDistance: Number.POSITIVE_INFINITY,
         scaleByDistance: new Cesium.NearFarScalar(300, 1.25, 4000, 0.7),
         scale: new Cesium.CallbackProperty(() => 1 + 0.10 * Math.sin(Date.now() / 420 + Number(d.id)), false),
@@ -411,7 +436,7 @@ function renderDefectEntities() {
         showBackground: true,
         backgroundColor: Cesium.Color.fromCssColorString('#07121a').withAlpha(0.78),
         backgroundPadding: new Cesium.Cartesian2(6, 3),
-        pixelOffset: new Cesium.Cartesian2(0, -18),
+        pixelOffset: new Cesium.Cartesian2(0, -42),
         scaleByDistance: new Cesium.NearFarScalar(300, 1, 4000, 0.7),
         disableDepthTestDistance: Number.POSITIVE_INFINITY,
       },

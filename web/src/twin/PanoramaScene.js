@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { VRButton } from 'three/examples/jsm/webxr/VRButton.js';
 import { panoramaTexture } from './effects.js';
 import { LEVEL_COLOR } from './mockData.js';
+import { defectPinForLevel } from '../utils/defectIcons.js';
 
 const HOTSPOT_LIMIT = 8;
 
@@ -30,6 +31,7 @@ export class PanoramaScene {
     this.hotspots = [];
     this.sprites = [];
     this.halos = [];
+    this.pinTextures = {};
     this.clock = new THREE.Clock();
     this._loopBind = this._loop.bind(this);
     this.xrButton = null;
@@ -134,9 +136,21 @@ export class PanoramaScene {
       Math.cos(yaw) * Math.cos(pitch) * r,
     );
     sprite.scale.set(5.4, 1.35, 1);
+    const pinPos = sprite.position.clone();
+    sprite.position.copy(pinPos).add(new THREE.Vector3(0, 1.5, 0));
     sprite.userData = { item };
     this.scene.add(sprite);
     this.sprites.push(sprite);
+    const pin = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: this._pinTexture(item.level),
+      transparent: true,
+      depthWrite: false,
+    }));
+    pin.position.copy(pinPos);
+    pin.scale.set(2.4, 3.3, 1);
+    pin.userData = { item, isPin: true };
+    this.scene.add(pin);
+    this.sprites.push(pin);
     // 呼吸光环：让 720° 热点有明确的动效和定位感
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({
       map: this._haloTexture(color),
@@ -150,6 +164,16 @@ export class PanoramaScene {
     this.scene.add(halo);
     this.halos.push(halo);
     this.hotspots.push(item);
+  }
+
+  _pinTexture(level) {
+    const url = defectPinForLevel(level);
+    if (!this.pinTextures[url]) {
+      const tex = new THREE.TextureLoader().load(url);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      this.pinTextures[url] = tex;
+    }
+    return this.pinTextures[url];
   }
 
   _haloTexture(color) {
@@ -323,6 +347,11 @@ export class PanoramaScene {
     const e = new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ');
     this.camera.quaternion.setFromEuler(e);
     this.sprites.forEach((s, i) => {
+      if (s.userData && s.userData.isPin) {
+        const p = 1 + Math.sin(performance.now() * 0.0024 + i) * 0.06;
+        s.scale.set(2.4 * p, 3.3 * p, 1);
+        return;
+      }
       const base = 5.4 + Math.sin(performance.now() * 0.002 + i) * 0.14;
       s.scale.set(base, base / 4, 1);
     });

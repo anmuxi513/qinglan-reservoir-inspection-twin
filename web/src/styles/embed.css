@@ -38,8 +38,8 @@ body.embed-mode .vr-stage { inset: 0 !important; }
   align-items: center;
   justify-content: center;
   gap: 0;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 32px;
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--level-color, #22d3ee) 62%, transparent);
   border-radius: 9px;
@@ -58,12 +58,13 @@ body.embed-mode .vr-stage { inset: 0 !important; }
   position: relative;
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 30px;
   flex: none;
   border-radius: 7px;
   color: var(--level-color, #22d3ee);
 }
+.twin-pin-img { display: block; width: 18px; height: 26px; object-fit: contain; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--level-color, #22d3ee) 45%, transparent)); }
 .twin-pin svg { display: block; }
 .twin-pin span {
   position: absolute;
@@ -83,7 +84,7 @@ body.embed-mode .vr-stage { inset: 0 !important; }
 .twin-defect-label em { display: none; color: rgba(244,239,228,.55); font-size: 8px; font-style: normal; }
 .twin-defect-label:hover {
   width: auto;
-  height: 26px;
+  height: 30px;
   padding: 0 8px;
   gap: 6px;
   border-radius: 999px;
@@ -93,3 +94,5 @@ body.embed-mode .vr-stage { inset: 0 !important; }
 }
 .twin-defect-label:hover b { display: inline; }
 .twin-defect-label:hover em { display: inline; }
+
+.twin-model-label { pointer-events: none; padding: 3px 7px; border-radius: 999px; background: rgba(5,16,23,.78); border: 1px solid rgba(213,185,140,.28); color: rgba(244,239,228,.72); font: 500 9px/1 "Microsoft YaHei", sans-serif; white-space: nowrap; backdrop-filter: blur(8px); }

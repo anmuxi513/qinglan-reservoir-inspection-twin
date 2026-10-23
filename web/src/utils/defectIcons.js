@@ -19,3 +19,10 @@ export function defectIconSvg(category, color = 'currentColor', size = 16) {
 export function defectIconDataUri(category, color = '#d5b98c', size = 64) {
   return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + size + '" height="' + size + '" viewBox="0 0 64 64"><circle cx="32" cy="30" r="25" fill="rgba(7,12,9,.92)" stroke="' + color + '" stroke-width="2"/><g transform="translate(16 14) scale(1.35)" fill="none" stroke="' + color + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' + iconPath(category) + '</g></svg>')
 }
+
+export function defectPinForLevel(level) {
+  const key = String(level || '').toUpperCase()
+  if (key === 'Ⅳ' || key === 'IV' || key === 'LEVEL_4' || key === '4') return '/icons/defect-high.png'
+  if (key === 'Ⅲ' || key === 'III' || key === 'LEVEL_3' || key === '3') return '/icons/defect-medium.png'
+  return '/icons/defect-low.png'
+}

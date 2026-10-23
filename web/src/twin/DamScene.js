@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { VRButton } from 'three/examples/jsm/webxr/VRButton.js';
 import * as FX from './effects.js';
 import { CATEGORY_NAME, LEVEL_NAME, STATUS_NAME, LEVEL_COLOR } from './mockData.js';
-import { defectIconSvg } from '../utils/defectIcons.js';
+import { defectIconSvg, defectPinForLevel } from '../utils/defectIcons.js';
 
 export const BASE_ELEV = 87.0;
 export const CREST_ELEV = 133.8;
@@ -173,6 +174,7 @@ export class DamScene {
     this._buildMonitorLayer();
     this._buildDefectLayer();
     this._buildScan();
+    this._loadExternalModels();
 
     const c = FX.createComposer(this.renderer, this.scene, this.camera);
     this.composer = c.composer;
@@ -190,6 +192,48 @@ export class DamScene {
   _resizeBloom(w, h) {
     // 泛光半分辨率：视觉差异小、填充率降为 1/4
     if (this.bloom) this.bloom.resolution.set(Math.max(256, Math.round(w / 2)), Math.max(160, Math.round(h / 2)));
+  }
+
+
+  /** 加载用户提供的水利工程细节模型，归一化尺寸后融入坝区场景 */
+  _loadExternalModels() {
+    if (this.externalGroup || typeof window === 'undefined') return;
+    this.externalGroup = new THREE.Group();
+    this.externalGroup.name = 'external-water-models';
+    this.scene.add(this.externalGroup);
+    const loader = new GLTFLoader();
+    const specs = [
+      { url: '/models/power-station.glb', label: '坝后电站', x: -205, z: 188, height: 24, rot: 0.55 },
+      { url: '/models/hydraulic-a.glb', label: '泄水闸室', x: 300, z: 48, height: 22, rot: -0.4 },
+      { url: '/models/hydraulic-d.glb', label: '管理区建筑', x: 205, z: 205, height: 18, rot: 0.2 },
+    ];
+    specs.forEach((spec) => {
+      loader.load(spec.url, (gltf) => {
+        if (this._disposed || !this.externalGroup) return;
+        const obj = gltf.scene;
+        obj.traverse((node) => {
+          if (node.isMesh) {
+            node.castShadow = false;
+            node.receiveShadow = true;
+            if (node.material) node.material.side = THREE.DoubleSide;
+          }
+        });
+        const box = new THREE.Box3().setFromObject(obj);
+        const size = box.getSize(new THREE.Vector3());
+        const scale = spec.height / Math.max(1, size.y);
+        obj.scale.setScalar(scale);
+        box.setFromObject(obj);
+        obj.position.set(spec.x, this.terrainHeight(spec.x, spec.z) - box.min.y + 0.4, spec.z);
+        obj.rotation.y = spec.rot;
+        this.externalGroup.add(obj);
+        const el = document.createElement('div');
+        el.className = 'twin-model-label';
+        el.textContent = spec.label;
+        const label = new CSS2DObject(el);
+        label.position.set(spec.x, obj.position.y + spec.height + 3, spec.z);
+        this.externalGroup.add(label);
+      }, undefined, () => { /* 模型缺失时保持程序化场景 */ });
+    });
   }
 
   _buildLights() {
@@ -1194,7 +1238,7 @@ export class DamScene {
       btn.className = 'twin-defect-label';
       btn.style.setProperty('--level-color', LEVEL_COLOR[d.level] || '#22d3ee');
       btn.setAttribute('aria-label', d.code || d.category || '病害');
-      btn.innerHTML = '<i class="twin-pin">' + defectIconSvg(d.category, LEVEL_COLOR[d.level] || '#22d3ee', 14) + '<span></span></i><b>' + (d.code || d.category || '病害') + '</b>';
+      btn.innerHTML = '<i class="twin-pin"><img class="twin-pin-img" src="' + defectPinForLevel(d.level) + '" alt=""><span></span></i><b>' + (d.code || d.category || '病害') + '</b>';
       btn.addEventListener('pointerenter', (ev) => {
         if (this.cb.onHoverDefect) this.cb.onHoverDefect(d, { x: ev.clientX, y: ev.clientY });
       });
@@ -1274,7 +1318,7 @@ export class DamScene {
     const el = document.createElement('div');
     el.className = 'twin-defect-label';
     el.style.setProperty('--lv-color', LEVEL_COLOR[d.level] || '#22d3ee');
-    el.innerHTML = '<i class="twin-pin">' + defectIconSvg(d.category, LEVEL_COLOR[d.level] || '#22d3ee', 14) + '</i><b>' + (d.code || '') + '</b><em>' + (CATEGORY_NAME[d.category] || d.category) + ' · ' + (LEVEL_NAME[d.level] || d.level) + '</em>';
+    el.innerHTML = '<i class="twin-pin"><img class="twin-pin-img" src="' + defectPinForLevel(d.level) + '" alt=""></i><b>' + (d.code || '') + '</b><em>' + (CATEGORY_NAME[d.category] || d.category) + ' · ' + (LEVEL_NAME[d.level] || d.level) + '</em>';
     const label = new CSS2DObject(el);
     label.position.copy(d.world).add(new THREE.Vector3(0, 6, 0));
     this.defectGroup.add(label);
