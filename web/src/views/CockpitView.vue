@@ -261,15 +261,12 @@
       <div v-if="defectModalVisible" class="cp-modal-mask" @click.self="closeDefectModal">
         <div class="cp-defect-modal" :class="{ fullscreen: modalFullscreen }">
           <div class="cp-defect-head">
-            <div class="cp-defect-heading">
-              <span class="cp-defect-kicker">病害档案 · 一处一档</span>
-              <div class="cp-defect-title-line">
-                <i class="cp-defect-icon" v-html="defectIconSvg(detailData && detailData.category)"></i>
-                <b>{{ detailData ? detailData.code : loadingDetail ? '正在读取…' : '病害详情' }}</b>
-                <span v-if="detailData" class="cp-defect-level">{{ formatLevel(detailData.level) }}</span>
-                <span v-if="detailData" class="cp-defect-status">{{ formatDefectStatus(detailData.status) }}</span>
-              </div>
-              <div class="cp-defect-sub">{{ detailData ? (formatCategory(detailData.category) + ' · ' + (detailData.part || '—') + ' ' + (detailData.station || '')) : '现场影像 · AI 识别 · 复核处置' }}</div>
+            <div class="cp-defect-head-main">
+              <i class="cp-defect-icon" v-html="defectIconSvg(detailData && detailData.category)"></i>
+              <b class="cp-defect-code">{{ detailData ? detailData.code : loadingDetail ? '正在读取…' : '病害详情' }}</b>
+              <span v-if="detailData" class="cp-defect-level">{{ formatLevel(detailData.level) }}</span>
+              <span v-if="detailData" class="cp-defect-status">{{ formatDefectStatus(detailData.status) }}</span>
+              <span v-if="detailData" class="cp-defect-head-meta">{{ formatCategory(detailData.category) }} · {{ detailData.part || '—' }} {{ detailData.station || '' }}</span>
             </div>
             <div class="cp-defect-head-actions"><button class="cp-defect-full" type="button" :title="modalFullscreen ? '退出全屏' : '全屏查看'" @click="modalFullscreen = !modalFullscreen">{{ modalFullscreen ? '⤡' : '⛶' }}</button><button class="cp-defect-close" type="button" @click="closeDefectModal">×</button></div>
           </div>
@@ -277,10 +274,10 @@
           <div v-else-if="detailData" class="cp-defect-body">
             <div class="cp-defect-hero">
               <div class="cp-defect-media">
-                <div class="cp-defect-main-img">
+                <div class="cp-defect-main-img" title="点击放大查看" @click="imagePreview = true">
                   <img :src="modalActiveImage" alt="" @error="$event.target.style.display='none'" />
                   <div v-for="(b, i) in modalBoxes" :key="i" class="cp-defect-box" :style="overlayStyle(b)"><span>{{ b.label }} {{ Math.round(b.conf * 100) }}%</span></div>
-                  <span class="cp-defect-img-tag">AI 识别影像</span>
+                  <span class="cp-defect-img-tag">AI 识别影像 · 点击放大</span>
                   <span class="cp-defect-img-level">{{ formatLevel(detailData.level) }}</span>
                 </div>
                 <div class="cp-defect-thumbs"><button v-for="(img, i) in modalGallery" :key="i" type="button" :class="{ active: i === galleryIndex }" @click="galleryIndex = i"><img :src="img" alt="" /></button><span>现场照片 {{ modalGallery.length }} 张</span></div>
@@ -308,6 +305,13 @@
           </div>
           <div v-else class="cp-defect-loading">当前点位暂无详细档案</div>
         </div>
+      </div>
+    </transition>
+
+    <transition name="cp-image-fade">
+      <div v-if="imagePreview" class="cp-image-preview" @click.self="imagePreview = false">
+        <img :src="modalActiveImage" alt="" />
+        <button type="button" @click="imagePreview = false">×</button>
       </div>
     </transition>
 
@@ -355,6 +359,7 @@ const modalTab = ref('profile')
 const creatingOrder = ref(false)
 const galleryIndex = ref(0)
 const modalFullscreen = ref(false)
+const imagePreview = ref(false)
 const layerOptions = [
   { key: 'defect', label: '病害点位' },
   { key: 'landmark', label: '地标标记' },
@@ -645,6 +650,7 @@ function openDefectModal(id, marker) {
   defectModalVisible.value = true
   modalTab.value = 'profile'
   galleryIndex.value = 0
+  imagePreview.value = false
   loadingDetail.value = true
   detailData.value = marker && marker.id ? marker : null
   fetchDefectDetail(id)
@@ -656,6 +662,7 @@ function openDefectModal(id, marker) {
 function closeDefectModal() {
   defectModalVisible.value = false
   modalFullscreen.value = false
+  imagePreview.value = false
   detailData.value = null
   loadingDetail.value = false
 }
@@ -1130,7 +1137,7 @@ button:focus-visible { outline: 1px solid var(--glass-gold); outline-offset: 3px
 .cp-defect-media { position: relative; height: 250px; overflow: hidden; border-radius: 10px; background: #0c110e; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
 .cp-defect-media img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .cp-defect-noimg { height: 100%; display: grid; place-items: center; color: rgba(244,239,228,.35); font-size: 10px; }
-.cp-defect-level { position: absolute; left: 10px; top: 10px; min-width: 34px; height: 24px; display: grid; place-items: center; padding: 0 8px; border-radius: 999px; background: rgba(7,11,8,.72); box-shadow: inset 0 0 0 1px rgba(213,185,140,.4); color: var(--glass-gold); font-family: var(--font-serif); font-size: 11px; }
+.cp-defect-level { display: none; }
 .cp-defect-info { display: flex; flex-direction: column; gap: 13px; min-width: 0; }
 .cp-defect-title { display: flex; flex-direction: column; gap: 4px; }
 .cp-defect-title b { color: #f4efe4; font-family: var(--font-serif); font-size: 20px; font-weight: 500; letter-spacing: .08em; }
@@ -1478,5 +1485,192 @@ button:focus-visible { outline: 1px solid var(--glass-gold); outline-offset: 3px
   .cp-defect-main-img, .cp-defect-modal.fullscreen .cp-defect-main-img { height: 220px; }
   .cp-defect-body { padding: 0 14px 16px; }
 }
+
+
+
+/* ===== V8 卡片整体布局 / 字号 / 控件避让 ===== */
+.cp-rail { width: 380px; top: 102px; bottom: 14px; gap: 14px; }
+.cp-left { left: 24px; }
+.cp-right { right: 24px; }
+.cp-legend { left: calc(24px + 380px + 18px); bottom: 18px; }
+.cp-controls { right: calc(24px + 380px + 18px); bottom: 18px; }
+.cp-mode { bottom: 18px; }
+.cp-panel { padding: 16px 18px 13px; }
+.cp-card-head { padding-bottom: 8px; margin-bottom: 9px; }
+.cp-card-head h2 { font-size: 21px; }
+.cp-card-tabs button { font-size: 11px; padding: 3px 8px; }
+.cp-card-detail { font-size: 11px; padding: 3px 10px; }
+.cp-card-foot { padding-top: 8px; margin-top: auto; font-size: 10px; }
+.cp-op { gap: 7px; }
+.cp-gauge { width: 84px; height: 84px; }
+.cp-gauge-core b { font-size: 21px; }
+.cp-gauge-core em { font-size: 8px; }
+.cp-op-live > em { font-size: 9px; }
+.cp-op-gap { font-size: 10px; }
+.cp-op-gap b { font-size: 16px; }
+.cp-op-limit { font-size: 9px; }
+.cp-op-safe { font-size: 8px; }
+.cp-echart-label { font-size: 9px; }
+.cp-water-chart { height: 64px; }
+.cp-water-chart .mini-chart { top: 12px; height: 50px; }
+.cp-mini { padding: 5px 7px; }
+.cp-mini span { font-size: 8px; }
+.cp-mini b { font-size: 15px; }
+.cp-patrol-hero { gap: 12px; }
+.cp-ring { width: 78px; height: 78px; }
+.cp-ring b { font-size: 20px; }
+.cp-ring span { font-size: 8px; }
+.cp-patrol-facts > div { padding: 5px 7px; }
+.cp-patrol-facts span { font-size: 8px; }
+.cp-patrol-facts b { font-size: 17px; }
+.cp-task-chart { height: 64px; }
+.cp-task-chart .mini-chart { top: 12px; height: 50px; }
+.cp-task-list-compact .cp-task-row { padding: 5px 7px; }
+.cp-task-list-compact .cp-task-row span { font-size: 9px; }
+.cp-task-list-compact .cp-task-row em, .cp-task-list-compact .cp-task-row b { font-size: 8px; }
+.cp-parts-hero { gap: 14px; margin-bottom: 2px; }
+.cp-parts-total b { font-size: 32px; }
+.cp-parts-total span { font-size: 9px; }
+.cp-parts-facts > div { gap: 6px; }
+.cp-parts-facts span { font-size: 8px; }
+.cp-parts-facts b { font-size: 15px; }
+.cp-parts-facts em { font-size: 8px; }
+.cp-parts-body .cp-part-list { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 2px; }
+.cp-parts-body .cp-part { padding: 4px 0; }
+.cp-parts-body .cp-part i { font-size: 8px; }
+.cp-parts-body .cp-part span { font-size: 10px; }
+.cp-parts-body .cp-part em { font-size: 10px; }
+.cp-parts-body .cp-part-bar { height: 4px; }
+.cp-disease-hero { margin-bottom: 7px; gap: 12px; }
+.cp-donut-chart { width: 92px; height: 92px; }
+.cp-donut-chart .mini-chart { height: 92px; }
+.cp-donut-center { font-size: 19px; }
+.cp-donut-center small { font-size: 8px; }
+.cp-disease-total b { font-size: 40px; }
+.cp-disease-total span { font-size: 9px; }
+.cp-disease-badge span { font-size: 8px; }
+.cp-disease-badge b { font-size: 16px; }
+.cp-disease-metrics > div { padding: 6px 7px; }
+.cp-disease-metrics b { font-size: 17px; }
+.cp-disease-metrics span { font-size: 8px; }
+.cp-disease-footnote { font-size: 8px; }
+.cp-cat-head { font-size: 9px; }
+.cp-category-row span { font-size: 9px; }
+.cp-risk-hero { gap: 14px; margin-bottom: 10px; }
+.cp-risk-gauge { width: 82px; height: 82px; }
+.cp-risk-gauge b { font-size: 30px; }
+.cp-risk-gauge span { font-size: 8px; }
+.cp-risk-summary span { font-size: 8px; }
+.cp-risk-summary b { font-size: 21px; }
+.cp-risk-summary em { font-size: 8px; }
+.cp-levels { gap: 8px; }
+.cp-level i { font-size: 10px; }
+.cp-level-track { height: 5px; }
+.cp-level em { font-size: 10px; }
+.cp-level-legend span { font-size: 8px; }
+.cp-alert-hero { gap: 10px; }
+.cp-alert-big b { font-size: 35px; }
+.cp-alert-big span { font-size: 9px; }
+.cp-alert-chart { height: 42px; }
+.cp-alert-chart .mini-chart { height: 42px; }
+.cp-alert-levels span, .cp-alert-levels em { font-size: 8px; }
+.cp-alert-rich .cp-alert { padding: 5px 6px; }
+.cp-alert-rich .cp-alert span b { font-size: 9px; }
+.cp-alert-rich .cp-alert span small { font-size: 8px; }
+.cp-alert-list { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; }
+
+/* ===== V8 弹窗头部 / 正文 / 图片放大 ===== */
+.cp-defect-modal { width: min(1320px, 94vw); height: min(840px, 90vh); }
+.cp-defect-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 22px; border-bottom: 1px solid rgba(255,255,255,.09); flex: none; }
+.cp-defect-head-main { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.cp-defect-icon { width: 28px; height: 28px; border-radius: 7px; }
+.cp-defect-code { color: #f7f2e7; font-family: var(--font-num); font-size: 24px; font-weight: 400; letter-spacing: .03em; }
+.cp-defect-level { font-size: 10px; padding: 3px 9px; }
+.cp-defect-status { font-size: 10px; padding: 3px 9px; }
+.cp-defect-head-meta { color: rgba(244,239,228,.5); font-size: 11px; margin-left: 4px; white-space: nowrap; }
+.cp-defect-head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.cp-defect-full, .cp-defect-close { width: 32px; height: 32px; font-size: 17px; }
+.cp-defect-body { padding: 0 24px 22px; }
+.cp-defect-hero { grid-template-columns: 500px minmax(0, 1fr); gap: 24px; padding-top: 16px; }
+.cp-defect-main-img { height: 320px; cursor: zoom-in; }
+.cp-defect-main-img::after { content: '点击放大'; position: absolute; right: 9px; bottom: 9px; padding: 3px 7px; border-radius: 3px; background: rgba(7,11,9,.66); color: rgba(244,239,228,.55); font-size: 8px; }
+.cp-defect-heading { display: flex; align-items: center; gap: 10px; }
+.cp-defect-media-meta { font-size: 8px; }
+.cp-defect-thumbs button { width: 66px; height: 44px; }
+.cp-defect-thumbs span { font-size: 8px; }
+.cp-defect-summary { gap: 10px; }
+.cp-summary-title span { font-size: 23px; }
+.cp-summary-title b { font-size: 9px; }
+.cp-defect-summary p { font-size: 12px; line-height: 1.75; }
+.cp-summary-stats > div { padding: 9px 12px; }
+.cp-summary-stats span { font-size: 9px; }
+.cp-summary-stats b { font-size: 12px; margin-top: 4px; }
+.cp-summary-actions button { padding: 8px 12px; font-size: 10px; }
+.cp-defect-tabs { margin-top: 16px; }
+.cp-defect-tabs button { font-size: 11px; padding: 8px 17px; }
+.cp-defect-tab-panel { padding-top: 14px; }
+.cp-defect-grid > div { padding: 10px 13px; }
+.cp-defect-grid span { font-size: 9px; }
+.cp-defect-grid b { font-size: 12px; margin-top: 4px; }
+.cp-defect-advice { padding: 11px 14px; }
+.cp-defect-advice span { font-size: 9px; }
+.cp-defect-advice p { font-size: 11px; line-height: 1.7; }
+.cp-nearby-head { font-size: 9px; }
+.cp-nearby button { padding: 6px 8px; font-size: 10px; }
+.cp-monitor-grid > div { padding: 10px 13px; }
+.cp-monitor-grid span { font-size: 9px; }
+.cp-monitor-grid b { font-size: 20px; }
+.cp-monitor-grid em { font-size: 8px; }
+.cp-related-alarm { font-size: 10px; padding: 7px 0; }
+.cp-related-alarm em { font-size: 8px; }
+.cp-timeline-item b { font-size: 11px; }
+.cp-timeline-item p { font-size: 10px; }
+.cp-timeline-item em { font-size: 9px; }
+.cp-image-preview { position: fixed; inset: 0; z-index: 130; display: grid; place-items: center; padding: 30px; background: rgba(0,0,0,.82); backdrop-filter: blur(8px); }
+.cp-image-preview img { max-width: 88vw; max-height: 84vh; object-fit: contain; border-radius: 8px; box-shadow: 0 30px 90px rgba(0,0,0,.65); }
+.cp-image-preview button { position: fixed; right: 34px; top: 28px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; font-size: 22px; cursor: pointer; }
+.cp-image-fade-enter-active, .cp-image-fade-leave-active { transition: opacity .18s ease; }
+.cp-image-fade-enter-from, .cp-image-fade-leave-to { opacity: 0; }
+@media (max-width: 1500px) {
+  .cp-rail { width: 352px; }
+  .cp-left { left: 16px; }
+  .cp-right { right: 16px; }
+  .cp-legend { left: calc(16px + 352px + 14px); }
+  .cp-controls { right: calc(16px + 352px + 14px); }
+}
+@media (max-width: 1000px) {
+  .cp-rail { width: 300px; }
+  .cp-legend { display: none; }
+  .cp-controls { right: calc(16px + 300px + 10px); }
+}
+
+
+.cp-defect-head-main { flex: 1; flex-wrap: nowrap; overflow: hidden; }
+.cp-defect-head-main .cp-defect-code { flex: none; }
+.cp-defect-head-main .cp-defect-level { display: inline-flex; align-items: center; justify-content: center; position: static; left: auto; top: auto; height: auto; min-width: 0; width: auto; flex: none; padding: 3px 9px; border-radius: 999px; background: rgba(213,185,140,.12); box-shadow: inset 0 0 0 1px rgba(213,185,140,.28); color: #e3c078; font-family: var(--font-sans); font-size: 10px; }
+.cp-defect-head-main .cp-defect-status { flex: none; }
+.cp-defect-head-main .cp-defect-head-meta { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
+/* 卡片再加大一档，并与底部图例/控件拉开 */
+.cp-rail { width: 390px; top: 96px; bottom: 8px; gap: 10px; }
+.cp-left { left: 24px; }
+.cp-right { right: 24px; }
+.cp-legend { left: calc(24px + 390px + 16px); bottom: 16px; }
+.cp-controls { right: calc(24px + 390px + 16px); bottom: 16px; }
+.cp-mode { bottom: 16px; }
+@media (max-width: 1500px) {
+  .cp-rail { width: 360px; top: 96px; bottom: 8px; }
+  .cp-left { left: 16px; }
+  .cp-right { right: 16px; }
+  .cp-legend { left: calc(16px + 360px + 12px); }
+  .cp-controls { right: calc(16px + 360px + 12px); }
+}
+
+
+.cp-defect-head > .cp-defect-head-main { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+.cp-defect-head > .cp-defect-head-actions { display: flex; flex-direction: row; align-items: center; gap: 8px; flex: none; }
+.cp-defect-head-main .cp-defect-icon { flex: none; }
+.cp-defect-head-main .cp-defect-code { display: inline-block; }
 
 </style>
