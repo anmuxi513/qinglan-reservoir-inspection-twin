@@ -348,10 +348,14 @@ const dateRange = ref([])
 const cardTabs = reactive({ operation: 'hydro', patrol: 'tasks', parts: 'part', disease: 'status', risk: 'level', alarm: 'list' })
 const hoverMarker = ref(null)
 const hoverMarkerPos = reactive({ x: 0, y: 0 })
-const markerTipStyle = computed(() => ({
-  left: Math.min(Math.max(14, hoverMarkerPos.x + 16), window.innerWidth - 320) + 'px',
-  top: Math.min(Math.max(14, hoverMarkerPos.y + 16), window.innerHeight - 130) + 'px'
-}))
+const markerTipStyle = computed(() => {
+  const W = 256
+  const H = 92
+  return {
+    left: Math.min(Math.max(14, hoverMarkerPos.x - W / 2), window.innerWidth - W - 14) + 'px',
+    top: Math.min(Math.max(14, hoverMarkerPos.y - H - 12), window.innerHeight - H - 14) + 'px'
+  }
+})
 const defectModalVisible = ref(false)
 const loadingDetail = ref(false)
 const detailData = ref(null)
@@ -1672,5 +1676,8 @@ button:focus-visible { outline: 1px solid var(--glass-gold); outline-offset: 3px
 .cp-defect-head > .cp-defect-head-actions { display: flex; flex-direction: row; align-items: center; gap: 8px; flex: none; }
 .cp-defect-head-main .cp-defect-icon { flex: none; }
 .cp-defect-head-main .cp-defect-code { display: inline-block; }
+
+
+.cp-marker-tip::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 9px; height: 9px; transform: translateX(-50%) rotate(45deg); background: rgba(7,11,8,.97); border-right: 1px solid rgba(213,185,140,.26); border-bottom: 1px solid rgba(213,185,140,.26); }
 
 </style>

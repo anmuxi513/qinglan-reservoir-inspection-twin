@@ -96,3 +96,39 @@ body.embed-mode .vr-stage { inset: 0 !important; }
 .twin-defect-label:hover em { display: inline; }
 
 .twin-model-label { pointer-events: none; padding: 3px 7px; border-radius: 999px; background: rgba(5,16,23,.78); border: 1px solid rgba(213,185,140,.28); color: rgba(244,239,228,.72); font: 500 9px/1 "Microsoft YaHei", sans-serif; white-space: nowrap; backdrop-filter: blur(8px); }
+
+/* 三维病害标记：只保留三色图标，不显示文字/边框/底板 */
+.twin-defect-label,
+.twin-defect-label:hover {
+  width: 30px !important;
+  height: 42px !important;
+  min-width: 30px;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  overflow: visible !important;
+  gap: 0 !important;
+  transform: none !important;
+}
+.twin-defect-label .twin-pin,
+.twin-defect-label .twin-pin:hover {
+  width: 30px;
+  height: 42px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.twin-defect-label .twin-pin-img {
+  width: 30px;
+  height: 42px;
+  object-fit: contain;
+  filter: none;
+}
+.twin-defect-label .twin-pin span,
+.twin-defect-label b,
+.twin-defect-label em { display: none !important; }
+
+.twin-defect-label::before { display: none !important; }

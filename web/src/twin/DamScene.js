@@ -1238,7 +1238,7 @@ export class DamScene {
       btn.className = 'twin-defect-label';
       btn.style.setProperty('--level-color', LEVEL_COLOR[d.level] || '#22d3ee');
       btn.setAttribute('aria-label', d.code || d.category || '病害');
-      btn.innerHTML = '<i class="twin-pin"><img class="twin-pin-img" src="' + defectPinForLevel(d.level) + '" alt=""><span></span></i><b>' + (d.code || d.category || '病害') + '</b>';
+      btn.innerHTML = '<img class="twin-pin-img" src="' + defectPinForLevel(d.level) + '" alt="">';
       btn.addEventListener('pointerenter', (ev) => {
         if (this.cb.onHoverDefect) this.cb.onHoverDefect(d, { x: ev.clientX, y: ev.clientY });
       });
@@ -1308,21 +1308,7 @@ export class DamScene {
     this.selectedLandmarkCode = null;
     this.defectBeam.visible = true;
     this.defectBeam.position.copy(d.world).add(new THREE.Vector3(0, 24, 0));
-    if (this.selectedDefectLabel) {
-      this.defectGroup.remove(this.selectedDefectLabel);
-      if (this.selectedDefectLabel.element && this.selectedDefectLabel.element.parentNode) {
-        this.selectedDefectLabel.element.parentNode.removeChild(this.selectedDefectLabel.element);
-      }
-      this.selectedDefectLabel = null;
-    }
-    const el = document.createElement('div');
-    el.className = 'twin-defect-label';
-    el.style.setProperty('--lv-color', LEVEL_COLOR[d.level] || '#22d3ee');
-    el.innerHTML = '<i class="twin-pin"><img class="twin-pin-img" src="' + defectPinForLevel(d.level) + '" alt=""></i><b>' + (d.code || '') + '</b><em>' + (CATEGORY_NAME[d.category] || d.category) + ' · ' + (LEVEL_NAME[d.level] || d.level) + '</em>';
-    const label = new CSS2DObject(el);
-    label.position.copy(d.world).add(new THREE.Vector3(0, 6, 0));
-    this.defectGroup.add(label);
-    this.selectedDefectLabel = label;
+    this.selectedDefectLabel = null;
     if (o.focus !== false) this.focusDefect(id);
   }
 

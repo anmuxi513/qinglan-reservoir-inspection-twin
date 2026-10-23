@@ -105,97 +105,35 @@ export class PanoramaScene {
 
   addHotspot(item, index, total) {
     const color = LEVEL_COLOR[item.level] || '#22d3ee';
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 128;
-    const ctx = canvas.getContext('2d');
-    ctx.clearRect(0, 0, 512, 128);
-    ctx.fillStyle = 'rgba(4, 24, 38, 0.82)';
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 4;
-    this._roundRect(ctx, 8, 30, 420, 64, 12);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(46, 62, 15, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#e8fbff';
-    ctx.font = '500 30px "Microsoft YaHei", sans-serif';
-    ctx.fillText(item.name || item.code || '热点', 78, 72);
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
-    const sprite = new THREE.Sprite(mat);
     const yaw = Math.PI - 1.05 + (index / Math.max(1, total - 1)) * 2.1;
     const pitch = -0.04 + (index % 2) * 0.05;
     const r = 30;
-    sprite.position.set(
-      Math.sin(yaw) * Math.cos(pitch) * r,
-      Math.sin(pitch) * r,
-      Math.cos(yaw) * Math.cos(pitch) * r,
-    );
-    sprite.scale.set(5.4, 1.35, 1);
-    const pinPos = sprite.position.clone();
-    sprite.position.copy(pinPos).add(new THREE.Vector3(0, 1.5, 0));
-    sprite.userData = { item };
-    this.scene.add(sprite);
-    this.sprites.push(sprite);
     const pin = new THREE.Sprite(new THREE.SpriteMaterial({
       map: this._pinTexture(item.level),
       transparent: true,
       depthWrite: false,
     }));
-    pin.position.copy(pinPos);
+    pin.position.set(
+      Math.sin(yaw) * Math.cos(pitch) * r,
+      Math.sin(pitch) * r,
+      Math.cos(yaw) * Math.cos(pitch) * r,
+    );
     pin.scale.set(2.4, 3.3, 1);
     pin.userData = { item, isPin: true };
     this.scene.add(pin);
     this.sprites.push(pin);
-    // 呼吸光环：让 720° 热点有明确的动效和定位感
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: this._haloTexture(color),
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      opacity: .42,
-    }));
-    halo.position.copy(sprite.position);
-    halo.scale.set(5.2, 5.2, 1);
-    this.scene.add(halo);
-    this.halos.push(halo);
     this.hotspots.push(item);
   }
 
   _pinTexture(level) {
     const url = defectPinForLevel(level);
+    if (!this.pinTextures) this.pinTextures = {};
     if (!this.pinTextures[url]) {
       const tex = new THREE.TextureLoader().load(url);
       tex.colorSpace = THREE.SRGBColorSpace;
       this.pinTextures[url] = tex;
     }
     return this.pinTextures[url];
-  }
-
-  _haloTexture(color) {
-    if (!this._haloCache) this._haloCache = {};
-    if (this._haloCache[color]) return this._haloCache[color];
-    const c = document.createElement('canvas');
-    c.width = 128;
-    c.height = 128;
-    const ctx = c.getContext('2d');
-    const grad = ctx.createRadialGradient(64, 64, 8, 64, 64, 62);
-    grad.addColorStop(0, 'rgba(255,255,255,0)');
-    grad.addColorStop(0.45, color + '55');
-    grad.addColorStop(0.72, color + '22');
-    grad.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(64, 64, 62, 0, Math.PI * 2);
-    ctx.fill();
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    this._haloCache[color] = tex;
-    return tex;
   }
 
   _roundRect(ctx, x, y, w, h, r) {
