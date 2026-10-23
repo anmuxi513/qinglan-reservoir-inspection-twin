@@ -1720,4 +1720,74 @@ button:focus-visible { outline: 1px solid var(--glass-gold); outline-offset: 3px
 .cp-defect-thumbs { flex: none; }
 .cp-defect-modal.fullscreen .cp-defect-main-img { flex-basis: clamp(360px, 52vh, 560px); min-height: 360px; }
 
+
+/* ===== V10 小屏高度：六张卡片内容紧凑排布，避免文字/底栏重叠 ===== */
+@media (max-height: 950px) {
+  .cp-rail { top: 92px; bottom: 6px; gap: 8px; }
+  .cp-panel { padding: 12px 15px 9px; }
+  .cp-card-head { height: 34px; margin-bottom: 4px; padding-bottom: 4px; }
+  .cp-card-head h2 { font-size: 18px; }
+  .cp-card-tabs button { padding: 2px 7px; font-size: 10px; }
+  .cp-card-detail { padding: 2px 8px; font-size: 10px; }
+  .cp-card-foot { padding-top: 5px; margin-top: 4px; font-size: 9px; }
+  .cp-op { gap: 5px; }
+  .cp-gauge { width: 74px; height: 74px; }
+  .cp-gauge-core b { font-size: 19px; }
+  .cp-gauge-core em { font-size: 7px; }
+  .cp-op-live > em { font-size: 8px; }
+  .cp-op-gap { font-size: 9px; }
+  .cp-op-gap b { font-size: 14px; }
+  .cp-op-limit, .cp-op-safe { font-size: 8px; }
+  .cp-echart-label { font-size: 8px; }
+  .cp-water-chart, .cp-task-chart { height: 56px; }
+  .cp-water-chart .mini-chart, .cp-task-chart .mini-chart { height: 44px; top: 10px; }
+  .cp-mini-grid { gap: 4px; }
+  .cp-mini { padding: 4px 6px; }
+  .cp-mini b { font-size: 14px; }
+  .cp-ring { width: 70px; height: 70px; }
+  .cp-ring b { font-size: 19px; }
+  .cp-patrol-facts > div { padding: 4px 6px; }
+  .cp-patrol-facts b { font-size: 15px; }
+  .cp-task-list-compact .cp-task-row { padding: 4px 6px; }
+  .cp-parts-total b { font-size: 28px; }
+  .cp-parts-facts b { font-size: 14px; }
+  .cp-parts-body .cp-part { padding: 3px 0; }
+  .cp-disease-hero { margin-bottom: 4px; gap: 9px; }
+  .cp-donut-chart { width: 80px; height: 80px; }
+  .cp-donut-chart .mini-chart { height: 80px; }
+  .cp-donut-center { font-size: 17px; }
+  .cp-disease-total b { font-size: 34px; }
+  .cp-disease-badge { padding: 3px 5px; }
+  .cp-disease-badge b { font-size: 14px; }
+  .cp-disease-metrics > div { padding: 4px 6px; }
+  .cp-disease-metrics b { font-size: 15px; }
+  .cp-disease-footnote { padding-top: 3px; margin-top: 3px; font-size: 7px; }
+  .cp-risk-hero { margin-bottom: 5px; gap: 10px; }
+  .cp-risk-gauge { width: 68px; height: 68px; }
+  .cp-risk-gauge b { font-size: 25px; }
+  .cp-risk-summary b { font-size: 19px; }
+  .cp-levels { gap: 5px; }
+  .cp-level-legend span { font-size: 7px; }
+  .cp-alert-hero { gap: 8px; }
+  .cp-alert-big b { font-size: 31px; }
+  .cp-alert-chart { height: 36px; }
+  .cp-alert-chart .mini-chart { height: 36px; }
+  .cp-alert-levels { gap: 3px; }
+  .cp-alert-rich .cp-alert { padding: 3px 5px; }
+  .cp-alert-rich .cp-alert span b { font-size: 8px; }
+  .cp-alert-rich .cp-alert span small { font-size: 7px; }
+  .cp-alert-status-rich { gap: 6px; }
+  .cp-alert-status-note { padding-top: 4px; font-size: 7px; }
+}
+
+
+@media (max-height: 820px) {
+  .cp-alert-rich .cp-alert { padding: 2px 4px; }
+  .cp-alert-chart, .cp-alert-chart .mini-chart { height: 30px; }
+  .cp-alert-levels { gap: 2px; }
+  .cp-alert-rich .cp-alert-list { gap: 2px; }
+  .cp-alert-hero { align-items: center; }
+  .cp-disease-footnote { padding-top: 2px; }
+}
+
 </style>
