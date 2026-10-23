@@ -201,10 +201,14 @@ async function initViewer() {
     v.scene.skyAtmosphere.brightnessShift = 0.06
     v.scene.fog.enabled = true
     v.scene.fog.density = 0.00012
-    v.scene.screenSpaceCameraController.minimumZoomDistance = 65
-    v.scene.screenSpaceCameraController.maximumZoomDistance = embeddedCesium ? 1600 : 25000000
-    v.scene.screenSpaceCameraController.enableTranslate = !embeddedCesium
-    v.scene.screenSpaceCameraController.enableLook = false
+    v.scene.screenSpaceCameraController.minimumZoomDistance = 12
+    v.scene.screenSpaceCameraController.maximumZoomDistance = 25000000
+    v.scene.screenSpaceCameraController.enableTranslate = true
+    v.scene.screenSpaceCameraController.enableLook = true
+    v.scene.screenSpaceCameraController.enableRotate = true
+    v.scene.screenSpaceCameraController.enableTilt = true
+    v.scene.screenSpaceCameraController.enableZoom = true
+    v.scene.screenSpaceCameraController.enableCollisionDetection = false
     // 全球底图：使用 Cesium 自带离线 NaturalEarthII 影像（无需 ion token / 在线地图）
     try {
       const worldImagery = await Cesium.TileMapServiceImageryProvider.fromUrl(

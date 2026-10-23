@@ -76,7 +76,7 @@ async function clickByText(text) {
 for (const page of PAGES) {
   const route = routeFor(page);
   await send('Page.navigate', { url: 'http://127.0.0.1:5173/' + route });
-  await sleep(page === 'dashboard-cesium' ? 9000 : page === 'dashboard-vr' ? 7000 : 3500);
+  await sleep(page === 'dashboard-cesium' ? 11000 : page === 'dashboard-vr' ? 8000 : 6000);
 
   if (page !== 'inspection-dark' && page !== 'inspection-settings-dark') {
     await send('Runtime.evaluate', {

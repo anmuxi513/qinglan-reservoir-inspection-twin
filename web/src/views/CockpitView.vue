@@ -64,10 +64,7 @@
               <div class="cp-op-safe">低于汛限 · 运行平稳</div>
             </div>
           </div>
-          <div class="cp-spark-wrap">
-            <div class="cp-spark-label"><span>近 7 日水位</span><b>+0.18 m</b></div>
-            <svg class="cp-spark" viewBox="0 0 156 32" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="waterLine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d5b98c" stop-opacity=".5"/><stop offset="1" stop-color="#d5b98c" stop-opacity="0"/></linearGradient></defs><polyline :points="waterSpark + ' 156,32 0,32'" fill="url(#waterLine)" stroke="none" /><polyline :points="waterSpark" fill="none" stroke="#d5b98c" stroke-width="1.4" /></svg>
-          </div>
+          <div class="cp-echart cp-water-chart"><div class="cp-echart-label"><span>近 7 日水位</span><b>+0.18 m</b></div><MiniChart :option="waterChartOption" /></div>
           <div class="cp-mini-grid"><div v-for="item in operationKpis.slice(1)" :key="item.label" class="cp-mini"><span>{{ item.label }}</span><b>{{ item.value }}<small>{{ item.unit }}</small></b><em>{{ item.note }}</em></div></div>
         </div>
         <div v-else class="cp-op cp-op-project">
@@ -100,7 +97,7 @@
               <div><span>AI待复核</span><b class="gold">{{ stats.pendingReview || 0 }}</b></div>
             </div>
           </div>
-          <div class="cp-spark-wrap cp-task-spark"><div class="cp-spark-label"><span>近 7 日完成趋势</span><b>{{ doneTasks }} / {{ rangeTasks.length }}</b></div><svg class="cp-spark" viewBox="0 0 156 30" preserveAspectRatio="none" aria-hidden="true"><polyline :points="taskSpark" fill="none" stroke="#97c6b0" stroke-width="1.5" /></svg></div>
+          <div class="cp-echart cp-task-chart"><div class="cp-echart-label"><span>近 7 日完成趋势</span><b>{{ doneTasks }} / {{ rangeTasks.length }}</b></div><MiniChart :option="taskChartOption" /></div>
           <div class="cp-task-list cp-task-list-compact">
             <button v-for="(task, index) in rangeTasks.slice(0, 1)" :key="task.id" type="button" class="cp-task-row" @click="go('/inspection')"><i>{{ String(index + 1).padStart(2, '0') }}</i><span>{{ task.name }}</span><em>{{ task.progress || 0 }}%</em><b :class="'st-' + (task.status || '').toLowerCase()">{{ taskStatusText(task.status) }}</b></button>
             <div v-if="!rangeTasks.length" class="cp-empty">当前范围暂无任务</div>
@@ -158,7 +155,7 @@
         </div>
         <template v-if="cardTabs.disease === 'status'">
           <div class="cp-disease-hero">
-            <div class="cp-donut" :style="{ '--pct': (stats.closedRate || 0) + '%' }"><div><b>{{ stats.closedRate || 0 }}<small>%</small></b><span>处置闭环</span></div></div>
+            <div class="cp-echart cp-donut-chart"><MiniChart :option="diseaseChartOption" /><span class="cp-donut-center">{{ stats.closedRate || 0 }}%<small>闭环</small></span></div>
             <div class="cp-disease-total"><b>{{ String(stats.defectTotal || 0).padStart(2, '0') }}</b><span>处<br><small>累计病害</small></span></div>
             <div class="cp-disease-badge"><span>待复核</span><b>{{ stats.pendingReview || 0 }}</b><em>处</em></div>
           </div>
@@ -208,7 +205,7 @@
           </div>
         </div>
         <div v-if="cardTabs.alarm === 'list'" class="cp-alert-rich">
-          <div class="cp-alert-hero"><div class="cp-alert-big"><b>{{ alarmStatusStats.active }}</b><span>未处理告警</span></div><div class="cp-alert-sparkline"><svg viewBox="0 0 156 30" preserveAspectRatio="none" aria-hidden="true"><polyline :points="alarmSpark" fill="none" stroke="#c97b63" stroke-width="1.5" /></svg><span>近 7 日告警趋势</span></div></div>
+          <div class="cp-alert-hero"><div class="cp-alert-big"><b>{{ alarmStatusStats.active }}</b><span>未处理告警</span></div><div class="cp-echart cp-alert-chart"><MiniChart :option="alarmChartOption" /></div></div>
           <div class="cp-alert-levels"><div v-for="item in alarmLevelStats" :key="item.label"><span>{{ item.label }}</span><div><b :style="{ width: item.pct + '%' }"></b></div><em>{{ item.value }}</em></div></div>
           <div class="cp-alert-list"><button v-for="alarm in rangeAlarms.slice(0, 2)" :key="alarm.id" type="button" class="cp-alert" @click="go('/monitor')"><i :class="alarm.level">{{ levelText(alarm.level) }}</i><span><b>{{ alarm.title }}</b><small>{{ alarm.time }}</small></span><em :class="{ unread: alarm.status !== 'ACKED' }"></em></button><div v-if="!rangeAlarms.length" class="cp-empty">当前范围暂无告警</div></div>
         </div>
@@ -262,7 +259,7 @@
     <!-- 标记点详情弹窗 -->
     <transition name="cp-modal">
       <div v-if="defectModalVisible" class="cp-modal-mask" @click.self="closeDefectModal">
-        <div class="cp-defect-modal">
+        <div class="cp-defect-modal" :class="{ fullscreen: modalFullscreen }">
           <div class="cp-defect-head">
             <div class="cp-defect-heading">
               <span class="cp-defect-kicker">病害档案 · 一处一档</span>
@@ -274,19 +271,19 @@
               </div>
               <div class="cp-defect-sub">{{ detailData ? (formatCategory(detailData.category) + ' · ' + (detailData.part || '—') + ' ' + (detailData.station || '')) : '现场影像 · AI 识别 · 复核处置' }}</div>
             </div>
-            <button class="cp-defect-close" type="button" @click="closeDefectModal">×</button>
+            <div class="cp-defect-head-actions"><button class="cp-defect-full" type="button" :title="modalFullscreen ? '退出全屏' : '全屏查看'" @click="modalFullscreen = !modalFullscreen">{{ modalFullscreen ? '⤡' : '⛶' }}</button><button class="cp-defect-close" type="button" @click="closeDefectModal">×</button></div>
           </div>
           <div v-if="loadingDetail" class="cp-defect-loading"><span></span>正在加载病害详情</div>
           <div v-else-if="detailData" class="cp-defect-body">
             <div class="cp-defect-hero">
               <div class="cp-defect-media">
                 <div class="cp-defect-main-img">
-                  <img :src="modalImage" alt="" @error="$event.target.style.display='none'" />
+                  <img :src="modalActiveImage" alt="" @error="$event.target.style.display='none'" />
                   <div v-for="(b, i) in modalBoxes" :key="i" class="cp-defect-box" :style="overlayStyle(b)"><span>{{ b.label }} {{ Math.round(b.conf * 100) }}%</span></div>
                   <span class="cp-defect-img-tag">AI 识别影像</span>
                   <span class="cp-defect-img-level">{{ formatLevel(detailData.level) }}</span>
                 </div>
-                <div class="cp-defect-thumbs"><img v-for="(img, i) in modalGallery" :key="i" :src="img" :class="{ active: i === 0 }" alt="" /><span>现场照片 {{ modalGallery.length }} 张</span></div>
+                <div class="cp-defect-thumbs"><button v-for="(img, i) in modalGallery" :key="i" type="button" :class="{ active: i === galleryIndex }" @click="galleryIndex = i"><img :src="img" alt="" /></button><span>现场照片 {{ modalGallery.length }} 张</span></div>
                 <div class="cp-defect-media-meta"><span>来源：{{ modalSource }}</span><span>识别：{{ modalDetectedAt }}</span></div>
               </div>
               <div class="cp-defect-summary">
@@ -327,6 +324,7 @@ import { fetchDashboardOverview, fetchTasks, fetchDefects, fetchAlarms, fetchDef
 import { formatCategory, formatConfidence, formatDefectStatus, formatLevel, formatSize } from '@/utils/dict'
 import { getDefectShowcase, sampleForCategory } from '@/data/defectShowcase'
 import { defectIconSvg } from '@/utils/defectIcons'
+import MiniChart from '@/components/MiniChart.vue'
 
 const router = useRouter()
 const frameRef = ref(null)
@@ -355,6 +353,8 @@ const loadingDetail = ref(false)
 const detailData = ref(null)
 const modalTab = ref('profile')
 const creatingOrder = ref(false)
+const galleryIndex = ref(0)
+const modalFullscreen = ref(false)
 const layerOptions = [
   { key: 'defect', label: '病害点位' },
   { key: 'landmark', label: '地标标记' },
@@ -518,6 +518,55 @@ function onFrameMessage(event) {
   }
 }
 
+const CHART_GRID = { left: 0, right: 0, top: 4, bottom: 0 }
+const CHART_TEXT = 'rgba(244,239,228,.42)'
+const waterChartOption = computed(() => ({
+  animationDuration: 500,
+  grid: CHART_GRID,
+  tooltip: { trigger: 'axis', backgroundColor: 'rgba(8,14,10,.94)', borderColor: 'rgba(213,185,140,.28)', textStyle: { color: '#f4efe4', fontSize: 10 } },
+  xAxis: { type: 'category', show: false, boundaryGap: false, data: ['10-16', '10-17', '10-18', '10-19', '10-20', '10-21', '今日'] },
+  yAxis: { type: 'value', show: false, min: 131.7, max: 132.7 },
+  series: [{ type: 'line', smooth: true, symbol: 'none', data: [131.92, 132.02, 132.08, 132.18, 132.16, 132.31, Number(water.value.level || 132.42)], lineStyle: { color: '#d5b98c', width: 1.5 }, areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(213,185,140,.28)' }, { offset: 1, color: 'rgba(213,185,140,0)' }] } } }],
+}))
+const taskChartOption = computed(() => ({
+  animationDuration: 500,
+  grid: CHART_GRID,
+  tooltip: { trigger: 'axis', backgroundColor: 'rgba(8,14,10,.94)', borderColor: 'rgba(127,174,155,.3)', textStyle: { color: '#f4efe4', fontSize: 10 } },
+  xAxis: { type: 'category', show: false, data: (overview.value.taskTrend || []).map((d) => d.date) },
+  yAxis: { type: 'value', show: false },
+  series: [{ type: 'bar', barWidth: 7, data: (overview.value.taskTrend || []).map((d) => d.done), itemStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: '#97c6b0' }, { offset: 1, color: 'rgba(127,174,155,.15)' }] }, borderRadius: [2, 2, 0, 0] } }],
+}))
+const partChartOption = computed(() => {
+  const list = [...partRank.value].reverse()
+  return {
+    animationDuration: 500,
+    grid: { left: 72, right: 22, top: 3, bottom: 2 },
+    tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' }, backgroundColor: 'rgba(8,14,10,.94)', borderColor: 'rgba(213,185,140,.28)', textStyle: { color: '#f4efe4', fontSize: 10 } },
+    xAxis: { type: 'value', show: false, max: Math.max(1, ...list.map((i) => i.value)) },
+    yAxis: { type: 'category', show: true, data: list.map((i) => i.name), axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: '#cfc7b8', fontSize: 8, margin: 4, formatter: (v) => String(v).slice(0, 5) } },
+    series: [{ type: 'bar', barWidth: 6, data: list.map((i) => i.value), label: { show: true, position: 'insideLeft', color: '#f0ece2', fontSize: 9, formatter: (p) => p.name + '  ' + p.value }, itemStyle: { color: '#d5b98c', borderRadius: [0, 3, 3, 0] } }],
+  }
+})
+const diseaseChartOption = computed(() => ({
+  animationDuration: 500,
+  tooltip: { trigger: 'item', backgroundColor: 'rgba(8,14,10,.94)', borderColor: 'rgba(127,174,155,.3)', textStyle: { color: '#f4efe4', fontSize: 10 } },
+  series: [{ type: 'pie', radius: ['62%', '84%'], center: ['50%', '50%'], avoidLabelOverlap: true, label: { show: false }, labelLine: { show: false }, itemStyle: { borderColor: '#0d1410', borderWidth: 2 }, data: defectStatusStats.value.map((i, idx) => ({ name: i.label, value: i.value, itemStyle: { color: ['#d5b98c', '#c97b63', '#97c6b0', '#7fae9b'][idx] } })) }],
+}))
+const riskChartOption = computed(() => ({
+  animationDuration: 500,
+  grid: { left: 2, right: 4, top: 4, bottom: 2 },
+  xAxis: { type: 'category', show: false, data: levelStats.value.map((i) => i.level) },
+  yAxis: { type: 'value', show: false, max: Math.max(1, ...levelStats.value.map((i) => i.value)) },
+  series: [{ type: 'bar', barWidth: 10, data: levelStats.value.map((i, idx) => ({ value: i.value, itemStyle: { color: ['#7fae9b', '#d4a35f', '#c97b63', '#c8a97e'][idx], borderRadius: [2, 2, 0, 0] } })) }],
+}))
+const alarmChartOption = computed(() => ({
+  animationDuration: 500,
+  grid: CHART_GRID,
+  xAxis: { type: 'category', show: false, boundaryGap: false, data: ['10-16', '10-17', '10-18', '10-19', '10-20', '10-21', '今日'] },
+  yAxis: { type: 'value', show: false },
+  series: [{ type: 'line', smooth: true, symbol: 'none', data: [1, 2, 1, 3, 2, 4, alarmStatusStats.value.active + 1], lineStyle: { color: '#c97b63', width: 1.4 }, areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [{ offset: 0, color: 'rgba(201,123,99,.24)' }, { offset: 1, color: 'rgba(201,123,99,0)' }] } } }],
+}))
+
 function overlayStyle(b) {
   return { left: b.x + '%', top: b.y + '%', width: b.w + '%', height: b.h + '%' }
 }
@@ -554,6 +603,7 @@ const alarmSpark = computed(() => sparkline([1, 2, 1, 3, 2, 4, alarmStatusStats.
 const modalShowcase = computed(() => getDefectShowcase(detailData.value && (detailData.value.id || detailData.value.code)))
 const modalImage = computed(() => (modalShowcase.value && modalShowcase.value.image) || (detailData.value && detailData.value.imageUrl) || sampleForCategory(detailData.value && detailData.value.category).image)
 const modalGallery = computed(() => (modalShowcase.value && modalShowcase.value.gallery) || [modalImage.value])
+const modalActiveImage = computed(() => modalGallery.value[galleryIndex.value] || modalImage.value)
 const modalBoxes = computed(() => (modalShowcase.value && modalShowcase.value.boxes) || [])
 const modalSummary = computed(() => (modalShowcase.value && modalShowcase.value.summary) || (detailData.value && detailData.value.aiAdvice) || '暂无病害描述，建议结合现场影像复核。')
 const modalAdvice = computed(() => (modalShowcase.value && modalShowcase.value.advice) || (detailData.value && detailData.value.aiAdvice) || '暂无处置建议')
@@ -594,6 +644,7 @@ function openDefectModal(id, marker) {
   if (!id) return
   defectModalVisible.value = true
   modalTab.value = 'profile'
+  galleryIndex.value = 0
   loadingDetail.value = true
   detailData.value = marker && marker.id ? marker : null
   fetchDefectDetail(id)
@@ -604,6 +655,7 @@ function openDefectModal(id, marker) {
 
 function closeDefectModal() {
   defectModalVisible.value = false
+  modalFullscreen.value = false
   detailData.value = null
   loadingDetail.value = false
 }
@@ -1371,5 +1423,60 @@ button:focus-visible { outline: 1px solid var(--glass-gold); outline-offset: 3px
 .cp.mode-cesium .cp-map-frame { filter: brightness(.92) saturate(1.08) contrast(1.04); }
 .cp.mode-vr .cp-map-frame { filter: brightness(.9) saturate(1.05) contrast(1.02); }
 .cp.mode-cesium .cp-map-wash { background: radial-gradient(80% 70% at 20% 10%, rgba(202,220,210,.04), transparent 55%), radial-gradient(70% 60% at 90% 90%, rgba(200,169,126,.04), transparent 60%); }
+
+
+
+/* ===== V7 卡片放大 + ECharts ===== */
+.cp-rail { width: 380px; top: 104px; bottom: 48px; gap: 12px; }
+.cp-left { left: 24px; }
+.cp-right { right: 24px; }
+@media (max-width: 1500px) { .cp-rail { width: 346px; } .cp-left { left: 16px; } .cp-right { right: 16px; } }
+.cp-panel { padding: 15px 17px 12px; }
+.cp-card-head h2 { font-size: 20px; }
+.cp-echart { position: relative; width: 100%; min-height: 30px; }
+.cp-echart-label { position: absolute; z-index: 2; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; pointer-events: none; color: rgba(244,239,228,.42); font-size: 8px; }
+.cp-echart-label b { color: #97c6b0; font-weight: 400; }
+.cp-water-chart { height: 55px; }
+.cp-water-chart .mini-chart { position: absolute; left: 0; right: 0; top: 10px; height: 44px; }
+.cp-task-chart { height: 50px; }
+.cp-task-chart .mini-chart { position: absolute; left: 0; right: 0; top: 10px; height: 38px; }
+.cp-parts-chart { flex: 1; min-height: 84px; }
+.cp-parts-chart .mini-chart { height: 100%; min-height: 84px; }
+.cp-donut-chart { width: 86px; height: 86px; flex: none; }
+.cp-donut-chart .mini-chart { height: 86px; }
+.cp-donut-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); display: flex; flex-direction: column; align-items: center; color: #f7f2e7; font-family: var(--font-num); font-size: 17px; line-height: 1; pointer-events: none; }
+.cp-donut-center small { margin-top: 3px; color: rgba(244,239,228,.4); font-family: var(--font-sans); font-size: 7px; }
+.cp-alert-chart { flex: 1; height: 34px; min-width: 0; }
+.cp-alert-chart .mini-chart { height: 34px; }
+.cp-alert-hero { align-items: center; }
+.cp-alert-big { min-width: 72px; }
+.cp-parts-body .cp-echart { margin-top: 2px; }
+.cp-disease-hero { gap: 12px; }
+.cp-donut-chart .mini-chart { pointer-events: auto; }
+
+
+
+/* ===== V7 固定宽高弹窗 + 全屏 ===== */
+.cp-defect-modal { display: flex; flex-direction: column; width: min(1320px, 94vw); height: min(840px, 90vh); max-height: none; overflow: hidden; }
+.cp-defect-modal.fullscreen { width: 97vw; height: 96vh; border-radius: 10px; }
+.cp-defect-head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+.cp-defect-full { width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(255,255,255,.06); color: rgba(244,239,228,.72); font-size: 16px; line-height: 1; cursor: pointer; }
+.cp-defect-full:hover { color: #e3c078; background: rgba(213,185,140,.13); }
+.cp-defect-body { flex: 1; min-height: 0; overflow: auto; padding: 0 22px 20px; display: block; }
+.cp-defect-hero { grid-template-columns: 480px minmax(0, 1fr); gap: 22px; }
+.cp-defect-main-img { height: 292px; }
+.cp-defect-modal.fullscreen .cp-defect-main-img { height: 360px; }
+.cp-defect-thumbs button { width: 58px; height: 40px; padding: 0; border: 0; border-radius: 3px; background: transparent; overflow: hidden; opacity: .55; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.cp-defect-thumbs button.active { opacity: 1; box-shadow: 0 0 0 1px #d5b98c; }
+.cp-defect-thumbs button img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.cp-defect-tab-panel { padding-top: 12px; }
+.cp-defect-modal.fullscreen .cp-defect-hero { grid-template-columns: 520px minmax(0, 1fr); }
+.cp-defect-modal.fullscreen .cp-defect-grid { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 900px) {
+  .cp-defect-modal { width: 96vw; height: 92vh; }
+  .cp-defect-hero, .cp-defect-modal.fullscreen .cp-defect-hero { grid-template-columns: 1fr; }
+  .cp-defect-main-img, .cp-defect-modal.fullscreen .cp-defect-main-img { height: 220px; }
+  .cp-defect-body { padding: 0 14px 16px; }
+}
 
 </style>
