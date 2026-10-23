@@ -148,7 +148,6 @@ const triangleText = ref('—')
 
 let viewerRef = null
 let clickHandler = null
-let wheelHandler = null
 let lastHoverDefectId = null
 let resizeObserver = null
 let fpsTimer = null
@@ -210,8 +209,6 @@ async function initViewer() {
     v.scene.screenSpaceCameraController.enableTilt = true
     v.scene.screenSpaceCameraController.enableZoom = true
     v.scene.screenSpaceCameraController.enableCollisionDetection = false
-    v.scene.screenSpaceCameraController.enableZoom = false
-    setupCenterZoom(v)
     // 全球底图：使用 Cesium 自带离线 NaturalEarthII 影像（无需 ion token / 在线地图）
     try {
       const worldImagery = await Cesium.TileMapServiceImageryProvider.fromUrl(
@@ -314,34 +311,6 @@ async function initViewer() {
   }
 }
 
-
-function setupCenterZoom(v) {
-  const canvas = v.scene.canvas;
-  wheelHandler = (e) => {
-    e.preventDefault();
-    const height = v.camera.positionCartographic && v.camera.positionCartographic.height;
-    const camera = v.camera;
-    // 全球视角：始终围绕地球中心缩放，保证地球留在画面中心
-    if ((Number(height) || 0) > 500000) {
-      const pos = camera.positionWC;
-      const distance = Cesium.Cartesian3.magnitude(pos);
-      const nextDistance = Math.max(550000, distance * (e.deltaY < 0 ? 0.88 : 1.14));
-      const directionFromCenter = Cesium.Cartesian3.normalize(pos, new Cesium.Cartesian3());
-      const nextPos = Cesium.Cartesian3.multiplyByScalar(directionFromCenter, nextDistance, new Cesium.Cartesian3());
-      const direction = Cesium.Cartesian3.negate(directionFromCenter, new Cesium.Cartesian3());
-      let up = camera.upWC.clone();
-      const along = Cesium.Cartesian3.dot(up, direction);
-      up = Cesium.Cartesian3.normalize(Cesium.Cartesian3.subtract(up, Cesium.Cartesian3.multiplyByScalar(direction, along, new Cesium.Cartesian3()), new Cesium.Cartesian3()), new Cesium.Cartesian3());
-      camera.setView({ destination: nextPos, orientation: { direction, up } });
-      return;
-    }
-    // 坝区近景：沿当前视线中心缩放
-    const step = Math.max(40, (Number(height) || 1000) * 0.12);
-    if (e.deltaY < 0) camera.zoomIn(step);
-    else camera.zoomOut(step);
-  };
-  canvas.addEventListener('wheel', wheelHandler, { passive: false });
-}
 
 async function loadExternalModels() {
   if (!viewerRef || !enuFrame.value) return;
@@ -676,7 +645,6 @@ onBeforeUnmount(() => {
   if (fpsTimer) clearInterval(fpsTimer)
   if (resizeObserver) resizeObserver.disconnect()
   if (clickHandler) clickHandler.destroy()
-  if (wheelHandler && viewerRef && viewerRef.scene.canvas) viewerRef.scene.canvas.removeEventListener('wheel', wheelHandler)
   if (viewerRef) {
     try { viewerRef.destroy() } catch (e) { /* ignore */ }
     viewerRef = null
