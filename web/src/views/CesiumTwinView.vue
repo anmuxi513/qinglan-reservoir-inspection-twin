@@ -56,10 +56,6 @@
       <el-button size="small" @click="retry">重试</el-button>
     </div>
 
-    <div class="cz-fallback" v-if="!errorMsg && !loading && !tilesetLoaded">
-      <el-icon><InfoFilled /></el-icon>
-      <span>3D Tiles 仍在加载或未就绪，可先使用工具栏「复位视角」重新定位。</span>
-    </div>
 
     <!-- 右侧病害详情卡 -->
     <transition name="cz-fade">
@@ -132,7 +128,6 @@ const defectEntities = []
 const fps = ref(0)
 const loading = ref(true)
 const loadingText = ref('正在初始化 Cesium 场景…')
-const tilesetLoaded = ref(false)
 const tilesetState = ref('加载中')
 const showDefects = ref(true)
 const showWater = ref(true)
@@ -319,26 +314,26 @@ async function loadTilesets() {
     dam.modelMatrix = enuFrame.value
     viewerRef.scene.primitives.add(dam)
     damTileset.value = dam
+    // fromUrl 成功即坝体 tileset 已就绪；不依赖 allTilesLoaded
+    tilesetState.value = '就绪'
     dam.allTilesLoaded.addEventListener(() => {
-      tilesetLoaded.value = true
       tilesetState.value = '就绪'
     })
 
-    const water = await Cesium.Cesium3DTileset.fromUrl('/tiles/water-tileset.json', {
-      maximumScreenSpaceError: 16,
-    })
-    water.modelMatrix = enuFrame.value
-    water.style = new Cesium.Cesium3DTileStyle({ color: "color('rgba(24,92,128,0.55)')" })
-    water.show = showWater.value
-    viewerRef.scene.primitives.add(water)
-    waterTileset.value = water
-    // 兜底：某些环境 allTilesLoaded 不触发，按 3.5s 视为就绪
-    setTimeout(() => {
-      if (!destroyed && !tilesetLoaded.value) {
-        tilesetLoaded.value = true
-        tilesetState.value = '就绪'
-      }
-    }, 3500)
+    // 水面 tileset 单独容错，不能影响坝体主场景
+    try {
+      const water = await Cesium.Cesium3DTileset.fromUrl('/tiles/water-tileset.json', {
+        maximumScreenSpaceError: 16,
+      })
+      water.modelMatrix = enuFrame.value
+      water.style = new Cesium.Cesium3DTileStyle({ color: "color('rgba(24,92,128,0.55)')" })
+      water.show = showWater.value
+      viewerRef.scene.primitives.add(water)
+      waterTileset.value = water
+    } catch (e) {
+      // eslint-disable-next-line no-console
+      console.warn('[cesium] 水面 tileset 加载失败，保留坝体场景', e)
+    }
   } catch (e) {
     errorMsg.value = '3D Tiles 加载失败：' + (e && e.message ? e.message : String(e))
   } finally {
@@ -689,12 +684,6 @@ onBeforeUnmount(() => {
 .cz-error b { display: block; margin-bottom: 3px; color: #ffb4b4; }
 .cz-error p { margin: 2px 0; color: #f0b6b6; }
 .cz-error-tip { color: #c98b8b !important; }
-.cz-fallback {
-  position: absolute; bottom: 54px; left: 50%; transform: translateX(-50%); z-index: 4;
-  display: flex; align-items: center; gap: 6px; padding: 5px 12px;
-  font-size: 11px; color: #fcd9a0;
-  background: rgba(46, 32, 6, 0.82); border: 1px solid rgba(251, 191, 36, 0.35); border-radius: 999px;
-}
 .cz-panel {
   position: absolute; top: 62px; right: 12px; width: 316px; z-index: 7;
   max-height: calc(100% - 84px); display: flex; flex-direction: column;
