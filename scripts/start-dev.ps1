@@ -71,7 +71,7 @@ if (-not (Test-Port 5173)) {
     Pop-Location
   }
   Write-Host '[web] 启动 http://localhost:5173 ...'
-  Start-Process -FilePath $nodeExe -ArgumentList @($vite, '--host', '127.0.0.1', '--port', '5173') -WorkingDirectory (Join-Path $root 'web') -WindowStyle Hidden
+  Start-Process -FilePath $nodeExe -ArgumentList @($vite, '--host', '0.0.0.0', '--port', '5173') -WorkingDirectory (Join-Path $root 'web') -WindowStyle Hidden
 } else {
   Write-Host '[web] 5173 已在运行'
 }
@@ -88,6 +88,12 @@ if (-not (Test-Port 8101)) {
 Start-Sleep -Seconds 5
 Write-Host ''
 Write-Host '平台地址: http://localhost:5173'
+$lanIp = $null
+try {
+  $route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object RouteMetric | Select-Object -First 1
+  if ($route) { $lanIp = (Get-NetIPAddress -AddressFamily IPv4 -InterfaceIndex $route.InterfaceIndex -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty IPAddress) }
+} catch { }
+if ($lanIp) { Write-Host ("局域网地址: http://" + $lanIp + ":5173") }
 Write-Host '演示账号: admin/admin123, manager/demo123, inspector/demo123, duty/demo123, leader/demo123, expert/demo123'
 Write-Host '后端健康: http://localhost:8080/api/v1/health'
 Write-Host 'AI 服务: http://localhost:8100/health（真实 OpenCV 检测，失败自动回退 mock）'
