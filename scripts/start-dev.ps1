@@ -12,10 +12,16 @@ if ($systemNode) {
   if ($ver -match 'v(\d+)') { $nodeMajor = [int]$Matches[1] }
 }
 $bundledNode = Join-Path $env:USERPROFILE '.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\node\bin\node.exe'
-if ($nodeMajor -lt 18 -and (Test-Path $bundledNode)) {
-  $nodeExe = $bundledNode
-  $env:PATH = (Split-Path $bundledNode) + ';' + $env:PATH
-  Write-Host '[env] 系统 Node 版本过低，已切换到内置 Node: ' $nodeExe
+$knownNode22 = 'C:\nvm\v22.22.2\node.exe'
+if ($nodeMajor -lt 18) {
+  $fallbackNode = $null
+  if (Test-Path $knownNode22) { $fallbackNode = $knownNode22 }
+  elseif (Test-Path $bundledNode) { $fallbackNode = $bundledNode }
+  if ($fallbackNode) {
+    $nodeExe = $fallbackNode
+    $env:PATH = (Split-Path $fallbackNode) + ';' + $env:PATH
+    Write-Host '[env] 系统 Node 版本过低，已切换到 Node 22: ' $nodeExe
+  }
 }
 
 function Test-Port($port) {
