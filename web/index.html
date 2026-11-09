@@ -6,6 +6,14 @@
     <title>水利工程智能巡检与数字孪生平台</title>
     <link rel="icon" href="data:," />
     <!-- 系统名称与 LOGO 待定，本页面暂不设置品牌标识 -->
+    <script>
+      // 天地图浏览器端 key 不接受 localhost；本地开发统一跳转到 127.0.0.1
+      if (window.top === window && location.hostname === 'localhost') {
+        const url = new URL(location.href)
+        url.hostname = '127.0.0.1'
+        location.replace(url.toString())
+      }
+    </script>
     <style>
       html, body, #app { height: 100%; margin: 0; }
       html, body { background: #04121f; }
