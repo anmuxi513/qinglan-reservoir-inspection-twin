@@ -4,7 +4,7 @@
     <div class="cz-toolbar">
       <div class="cz-brand">
         <span class="cz-dot"></span>
-        <span class="cz-title">Cesium 实景孪生</span>
+        <span class="cz-title">实景三维</span>
         <span class="cz-sub">青岚水库 · 3D Tiles · 病害点位联动</span>
       </div>
       <div class="cz-hud">

@@ -20,7 +20,7 @@ const routes = [
     path: '/embed/cesium',
     name: 'embed-cesium',
     component: () => import('@/views/CesiumTwinView.vue'),
-    meta: { title: 'Cesium 实景', public: true, embed: true }
+    meta: { title: '实景三维', public: true, embed: true }
   },
   {
     path: '/embed/vr',
