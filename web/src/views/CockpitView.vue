@@ -379,11 +379,12 @@ const layerOptions = [
   { key: 'water', label: '水面' }
 ]
 const stages = [
-  { key: 'twin', label: '三维孪生', src: '/embed/twin?embed=1' },
+  // 三维孪生暂时隐藏，后续需要时恢复 twin 并移除本注释
+  // { key: 'twin', label: '三维孪生', src: '/embed/twin?embed=1' },
   { key: 'cesium', label: 'Cesium 实景', src: '/embed/cesium?embed=1' },
   { key: 'vr', label: '720° 全景', src: '/embed/vr?embed=1' }
 ]
-const activeStage = ref('twin')
+const activeStage = ref('cesium')
 const activeStageMeta = computed(() => stages.find((s) => s.key === activeStage.value) || stages[0])
 
 const tasks = ref([])
