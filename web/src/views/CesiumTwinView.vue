@@ -204,19 +204,42 @@ async function initViewer() {
     v.scene.screenSpaceCameraController.enableTilt = true
     v.scene.screenSpaceCameraController.enableZoom = true
     v.scene.screenSpaceCameraController.enableCollisionDetection = false
-    // 全球底图：使用 Cesium 自带离线 NaturalEarthII 影像（无需 ion token / 在线地图）
+    // 底图：优先天地图影像 + 注记；未配置 token 时回退 Cesium 离线 NaturalEarthII
+    const tiandituToken = String(import.meta.env.VITE_TIANDITU_TOKEN || '').trim()
     try {
-      const worldImagery = await Cesium.TileMapServiceImageryProvider.fromUrl(
+      const naturalEarth = await Cesium.TileMapServiceImageryProvider.fromUrl(
         Cesium.buildModuleUrl('Assets/Textures/NaturalEarthII'),
       )
-      v.imageryLayers.addImageryProvider(worldImagery)
-      v.scene.globe.baseColor = Cesium.Color.fromCssColorString('#171d18')
-      v.scene.globe.show = true
+      v.imageryLayers.addImageryProvider(naturalEarth)
     } catch (e) {
       // eslint-disable-next-line no-console
-      console.warn('[cesium] NaturalEarthII imagery unavailable:', e)
-      v.scene.globe.show = true
+      console.warn('[cesium] 离线底图不可用:', e)
     }
+    if (tiandituToken) {
+      const tiandituCredit = new Cesium.Credit('天地图 · 国家地理信息公共服务平台')
+      const makeTianditu = (service, layer) => new Cesium.WebMapTileServiceImageryProvider({
+        url: 'https://t0.tianditu.gov.cn/' + service + '?tk=' + encodeURIComponent(tiandituToken),
+        layer,
+        style: 'default',
+        format: 'tiles',
+        tileMatrixSetID: 'w',
+        tilingScheme: new Cesium.WebMercatorTilingScheme(),
+        maximumLevel: 18,
+        credit: tiandituCredit,
+      })
+      try {
+        v.imageryLayers.addImageryProvider(makeTianditu('img_w/wmts', 'img'))
+        v.imageryLayers.addImageryProvider(makeTianditu('cia_w/wmts', 'cia'))
+      } catch (e) {
+        // eslint-disable-next-line no-console
+        console.warn('[cesium] 天地图加载失败，保留离线底图:', e)
+      }
+    } else {
+      // eslint-disable-next-line no-console
+      console.info('[cesium] 未配置 VITE_TIANDITU_TOKEN，使用离线低清底图')
+    }
+    v.scene.globe.baseColor = Cesium.Color.fromCssColorString('#171d18')
+    v.scene.globe.show = true
     v.scene.postProcessStages.fxaa.enabled = true
     try { v.scene.postProcessStages.bloom.enabled = false } catch (e) { /* ignore */ }
     // 固定方向光，保证无在线影像/地形时 3D Tiles 也能读出明暗（避免夜间光照把场景压黑）
