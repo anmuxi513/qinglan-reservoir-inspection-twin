@@ -161,7 +161,7 @@ export function homePathForRole(roleOrUser) {
 
 /** 可访问菜单路径集合（供布局层过滤菜单） */
 export function visibleMenuPaths(roleOrUser) {
-  return ['/dashboard', '/inspection', '/defects', '/monitor', '/ai-service', '/dji-bridge', '/users'].filter(function (path) {
+  return ['/dashboard', '/inspection', '/defects', '/monitor', '/users'].filter(function (path) {
     return canAccessPath(roleOrUser, path)
   })
 }

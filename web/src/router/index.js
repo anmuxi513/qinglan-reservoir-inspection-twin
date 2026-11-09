@@ -51,18 +51,19 @@ const routes = [
         component: () => import('@/views/MonitorView.vue'),
         meta: { title: '监测预警' }
       },
-      {
-        path: 'ai-service',
-        name: 'ai-service',
-        component: () => import('@/views/AiServiceView.vue'),
-        meta: { title: 'AI 服务' }
-      },
-      {
-        path: 'dji-bridge',
-        name: 'dji-bridge',
-        component: () => import('@/views/DjiBridgeView.vue'),
-        meta: { title: 'DJI 接入' }
-      },
+      // AI 服务 / DJI 接入页面暂时不在开发环境展示；视图代码保留
+      // {
+      //   path: 'ai-service',
+      //   name: 'ai-service',
+      //   component: () => import('@/views/AiServiceView.vue'),
+      //   meta: { title: 'AI 服务' }
+      // },
+      // {
+      //   path: 'dji-bridge',
+      //   name: 'dji-bridge',
+      //   component: () => import('@/views/DjiBridgeView.vue'),
+      //   meta: { title: 'DJI 接入' }
+      // },
       {
         path: 'users',
         name: 'users',

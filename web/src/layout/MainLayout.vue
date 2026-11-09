@@ -107,7 +107,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Bell, Camera, Cpu, CaretBottom, Moon, Setting, Sunny, User } from '@element-plus/icons-vue'
+import { Bell, Camera, CaretBottom, Moon, Setting, Sunny, User } from '@element-plus/icons-vue'
 import Hamburger from '@/components/Hamburger.vue'
 import { useUserStore } from '@/stores/user'
 import { fetchDashboardOverview, mockMode } from '@/api'
@@ -141,8 +141,7 @@ function handleUserCommand(command) {
 const openGroups = computed(() => {
   const path = route.path
   if (path.startsWith('/inspection') || path.startsWith('/defects')) return ['inspection']
-  if (['/monitor', '/dji-bridge'].includes(path)) return ['monitor']
-  if (path.startsWith('/ai-service')) return ['ai']
+  if (path === '/monitor') return ['monitor']
   if (path.startsWith('/users')) return ['system']
   return []
 })
@@ -152,12 +151,14 @@ const menuGroups = [
     { label: '病害管理', path: '/defects' }
   ] },
   { index: 'monitor', label: '监测与告警', icon: Bell, children: [
-    { label: '监测预警', path: '/monitor' },
-    { label: 'DJI 接入', path: '/dji-bridge' }
+    { label: '监测预警', path: '/monitor' }
+    // DJI 接入页面暂时不展示；视图代码保留
+    // , { label: 'DJI 接入', path: '/dji-bridge' }
   ] },
-  { index: 'ai', label: '智能服务', icon: Cpu, children: [
-    { label: 'AI 服务', path: '/ai-service' }
-  ] },
+  // AI 服务页面暂时不展示；视图代码保留
+  // { index: 'ai', label: '智能服务', icon: Cpu, children: [
+  //   { label: 'AI 服务', path: '/ai-service' }
+  // ] },
   { index: 'system', label: '系统管理', icon: User, children: [
     { label: '用户与权限', path: '/users' }
   ] }
