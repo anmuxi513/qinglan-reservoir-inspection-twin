@@ -93,7 +93,7 @@ if (-not (Test-Port 8101)) {
 
 Start-Sleep -Seconds 5
 Write-Host ''
-Write-Host '平台地址: http://localhost:5173'
+Write-Host '平台地址: http://127.0.0.1:5173  （天地图白名单请使用 127.0.0.1）'
 $lanIp = $null
 try {
   $route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Sort-Object RouteMetric | Select-Object -First 1
