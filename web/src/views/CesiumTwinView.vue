@@ -51,7 +51,7 @@
       <div>
         <b>三维场景加载失败</b>
         <p>{{ errorMsg }}</p>
-        <p class="cz-error-tip">请确认浏览器已启用 WebGL2，且 /tiles/tileset.json 静态资源可访问。</p>
+        <p class="cz-error-tip">请确认浏览器已启用 WebGL2，且 {{ TILESET_URL }} 静态资源可访问。</p>
       </div>
       <el-button size="small" @click="retry">重试</el-button>
     </div>
@@ -114,6 +114,8 @@ import {
 // 青岚水库工程原点（与 docs/03 一致的口径：CGCS2000 + 1985 高程）
 // 演示环境无真实地形：模型贴合椭球面（elev=0）；生产环境应改为 1985 高程 + 本地地形服务
 const ORIGIN = { lon: 118.64127, lat: 30.21386, elev: 0 }
+const TILESET_URL = import.meta.env.VITE_TILESET_URL || '/tiles/tileset.json'
+const WATER_TILESET_URL = import.meta.env.VITE_WATER_TILESET_URL || '/tiles/water-tileset.json'
 const VIEW_OFFSET = { east: 120, north: -940, up: 260 }   // 下游正前方固定视角（ENU）
 const VIEW_TARGET = { east: 0, north: 0, up: 22 }
 const embeddedCesium = new URLSearchParams(window.location.search).has('embed')
@@ -249,7 +251,7 @@ async function initViewer() {
       new Cesium.Cartesian3(),
     )
     Cesium.Cartesian3.normalize(sunDir, sunDir)
-    v.scene.light = new Cesium.DirectionalLight({ direction: sunDir, intensity: 3.0 })
+    v.scene.light = new Cesium.DirectionalLight({ direction: sunDir, intensity: 4.2 })
     v.scene.renderError.addEventListener((scene, err) => {
       errorMsg.value = 'WebGL 渲染异常：' + (err && err.message ? err.message : String(err))
     })
@@ -329,7 +331,7 @@ async function loadTilesets() {
   loading.value = true
   loadingText.value = '正在加载 3D Tiles（坝体 / 溢洪道 / 库面）…'
   try {
-    const dam = await Cesium.Cesium3DTileset.fromUrl('/tiles/tileset.json', {
+    const dam = await Cesium.Cesium3DTileset.fromUrl(TILESET_URL, {
       maximumScreenSpaceError: 8,
       preferLeaves: true,
       dynamicScreenSpaceError: false,
@@ -345,7 +347,7 @@ async function loadTilesets() {
 
     // 水面 tileset 单独容错，不能影响坝体主场景
     try {
-      const water = await Cesium.Cesium3DTileset.fromUrl('/tiles/water-tileset.json', {
+      const water = await Cesium.Cesium3DTileset.fromUrl(WATER_TILESET_URL, {
         maximumScreenSpaceError: 16,
       })
       water.modelMatrix = enuFrame.value
