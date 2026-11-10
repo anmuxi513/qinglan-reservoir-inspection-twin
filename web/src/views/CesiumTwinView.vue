@@ -116,6 +116,7 @@ import {
 const ORIGIN = { lon: 118.64127, lat: 30.21386, elev: 0 }
 const TILESET_URL = import.meta.env.VITE_TILESET_URL || '/tiles/tileset.json'
 const WATER_TILESET_URL = import.meta.env.VITE_WATER_TILESET_URL || '/tiles/water-tileset.json'
+const TILESET_NATIVE = String(import.meta.env.VITE_TILESET_NATIVE || '').toLowerCase() === 'true'
 const VIEW_OFFSET = { east: 120, north: -940, up: 260 }   // 下游正前方固定视角（ENU）
 const VIEW_TARGET = { east: 0, north: 0, up: 22 }
 const embeddedCesium = new URLSearchParams(window.location.search).has('embed')
@@ -294,8 +295,10 @@ async function initViewer() {
 
     loading.value = false
     await loadTilesets()
-    loadExternalModels()
-    loadDefects()
+    if (!TILESET_NATIVE) {
+      loadExternalModels()
+      loadDefects()
+    }
   } catch (e) {
     loading.value = false
     errorMsg.value = (e && e.message) ? e.message : String(e)
@@ -306,7 +309,7 @@ async function initViewer() {
 
 
 async function loadExternalModels() {
-  if (!viewerRef || !enuFrame.value) return;
+  if (TILESET_NATIVE || !viewerRef || !enuFrame.value) return;
   const specs = [
     { url: '/models/power-station.glb', x: -155, y: -95, z: 1, scale: 16, label: '坝后电站' },
     { url: '/models/hydraulic-a.glb', x: 255, y: -35, z: 1, scale: 10, label: '泄水闸室' },
@@ -327,6 +330,21 @@ async function loadExternalModels() {
   }
 }
 
+function focusNativeModel(duration = 1.2) {
+  const dam = damTileset.value
+  if (!viewerRef || !dam || !dam.boundingSphere) return
+  const sphere = dam.boundingSphere
+  const radius = Math.max(sphere.radius || 100, 60)
+  viewerRef.camera.flyToBoundingSphere(sphere, {
+    duration,
+    offset: new Cesium.HeadingPitchRange(
+      Cesium.Math.toRadians(25),
+      Cesium.Math.toRadians(-35),
+      radius * 2.4,
+    ),
+  })
+}
+
 async function loadTilesets() {
   loading.value = true
   loadingText.value = '正在加载 3D Tiles（坝体 / 溢洪道 / 库面）…'
@@ -336,7 +354,7 @@ async function loadTilesets() {
       preferLeaves: true,
       dynamicScreenSpaceError: false,
     })
-    dam.modelMatrix = enuFrame.value
+    if (!TILESET_NATIVE) dam.modelMatrix = enuFrame.value
     viewerRef.scene.primitives.add(dam)
     damTileset.value = dam
     // fromUrl 成功即坝体 tileset 已就绪；不依赖 allTilesLoaded
@@ -345,8 +363,13 @@ async function loadTilesets() {
       tilesetState.value = '就绪'
     })
 
+    if (TILESET_NATIVE) {
+      // 原生 3D Tiles 自带 transform：直接用 Cesium 定位并飞到模型范围
+      setTimeout(() => { if (!destroyed && viewerRef) focusNativeModel(1.2) }, 350)
+    }
+
     // 水面 tileset 单独容错，不能影响坝体主场景
-    try {
+    if (!TILESET_NATIVE) try {
       const water = await Cesium.Cesium3DTileset.fromUrl(WATER_TILESET_URL, {
         maximumScreenSpaceError: 16,
       })
@@ -554,8 +577,14 @@ function focusDefectById(id) {
 function flyToGlobe() {
   if (!viewerRef) return
   closePanel()
+  let lon = ORIGIN.lon, lat = ORIGIN.lat
+  if (TILESET_NATIVE && damTileset.value && damTileset.value.boundingSphere) {
+    const carto = Cesium.Cartographic.fromCartesian(damTileset.value.boundingSphere.center)
+    lon = Cesium.Math.toDegrees(carto.longitude)
+    lat = Cesium.Math.toDegrees(carto.latitude)
+  }
   viewerRef.camera.flyTo({
-    destination: Cesium.Cartesian3.fromDegrees(ORIGIN.lon, ORIGIN.lat, 18000000),
+    destination: Cesium.Cartesian3.fromDegrees(lon, lat, 18000000),
     orientation: { heading: 0, pitch: -Math.PI / 2, roll: 0 },
     duration: 1.8,
   })
@@ -563,7 +592,13 @@ function flyToGlobe() {
 }
 
 function resetView() {
-  if (!viewerRef || !enuFrame.value) return
+  if (!viewerRef) return
+  if (TILESET_NATIVE && damTileset.value) {
+    focusNativeModel(1.0)
+    closePanel()
+    return
+  }
+  if (!enuFrame.value) return
   const targetEnu = VIEW_TARGET
   const camEnu = [targetEnu.east + VIEW_OFFSET.east, targetEnu.north + VIEW_OFFSET.north, targetEnu.up + VIEW_OFFSET.up]
   const targetCart = enuToCartesian([targetEnu.east, targetEnu.north, targetEnu.up])
