@@ -304,6 +304,7 @@ async function initViewer() {
     loading.value = false
     if (MODEL_GLB_URL) {
       await loadGlbModel()
+      loadDefects()
     } else {
       await loadTilesets()
       if (!TILESET_NATIVE) {
@@ -467,13 +468,23 @@ const DEMO_DEFECTS = [
 async function loadDefects() {
   try {
     const list = await fetchDefectsGeo()
+    if (MODEL_GLB_URL) {
+      // 当前实景模型为尾坑水库：只显示模型附近病害，避免把青岚演示点带到尾坑场景
+      const nearby = (Array.isArray(list) ? list : []).filter((d) => (
+        typeof d.lon === 'number' && typeof d.lat === 'number'
+        && Math.abs(d.lon - MODEL_ORIGIN.lon) < 0.02
+        && Math.abs(d.lat - MODEL_ORIGIN.lat) < 0.02
+      ))
+      defects.value = nearby
+      renderDefectEntities()
+      return
+    }
     defects.value = (Array.isArray(list) && list.length) ? list : DEMO_DEFECTS
     renderDefectEntities()
   } catch (e) {
-    // 病害点位失败不影响主场景，降级内置演示点
     // eslint-disable-next-line no-console
-    console.warn('[cesium] 病害点位加载失败，使用内置演示点', e)
-    defects.value = DEMO_DEFECTS
+    console.warn('[cesium] 病害点位加载失败', e)
+    defects.value = MODEL_GLB_URL ? [] : DEMO_DEFECTS
     renderDefectEntities()
   }
 }
@@ -488,7 +499,8 @@ function renderDefectEntities() {
     if (Array.isArray(d.enu) && d.enu.length === 3 && Math.abs(d.enu[0]) < 8000) {
       cart = enuToCartesian(d.enu)
     } else if (d.lon !== undefined && d.lat !== undefined) {
-      cart = Cesium.Cartesian3.fromDegrees(d.lon, d.lat, d.elev !== undefined ? d.elev : ORIGIN.elev)
+      const markerElev = (d.elev !== undefined ? Number(d.elev) : ORIGIN.elev) + (MODEL_GLB_URL ? Number(MODEL_ORIGIN.elev) : 0)
+      cart = Cesium.Cartesian3.fromDegrees(d.lon, d.lat, markerElev)
     } else {
       return
     }

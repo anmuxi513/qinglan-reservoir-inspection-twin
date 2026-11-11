@@ -65,6 +65,13 @@ public class DataStore {
     public final AtomicLong alarmSeq = new AtomicLong(700);
     public final AtomicLong workOrderSeq = new AtomicLong(800);
 
+    private Long wkImage0236;
+    private Long wkImage0035;
+    private Long wkImage0069;
+    private Long wkImage0074;
+    private Long wkImage0187;
+    private Long wkImage0216;
+
     @Value("${app.upload-dir:uploads}")
     private String uploadDir;
 
@@ -276,6 +283,14 @@ public class DataStore {
         addImage(task1, "QLSK_20261018_A01_0003.jpg", "/uploads/" + f3);
         addImage(task2, "QLSK_20261020_A02_0001.jpg", "/uploads/" + f4);
         addImage(task2, "QLSK_20261020_A02_0002.jpg", "/uploads/" + f5);
+
+        Long task4 = taskIdByCode("TK-2026-004");
+        wkImage0236 = addImage(task4, "weikeng_5508_0236.JPG", "/uploads/weikeng_5508_0236.JPG").id;
+        wkImage0035 = addImage(task4, "weikeng_5007_0035.JPG", "/uploads/weikeng_5007_0035.JPG").id;
+        wkImage0069 = addImage(task4, "weikeng_5049_0069.JPG", "/uploads/weikeng_5049_0069.JPG").id;
+        wkImage0074 = addImage(task4, "weikeng_5055_0074.JPG", "/uploads/weikeng_5055_0074.JPG").id;
+        wkImage0187 = addImage(task4, "weikeng_5408_0187.JPG", "/uploads/weikeng_5408_0187.JPG").id;
+        wkImage0216 = addImage(task4, "weikeng_5443_0216.JPG", "/uploads/weikeng_5443_0216.JPG").id;
     }
 
     public InspectImage addImage(Long taskId, String name, String url) {
@@ -317,8 +332,10 @@ public class DataStore {
         addTask("TK-2026-001", "2026年汛后坝体巡检", "汛后检查", "DONE", 100, "张巡检", "2026-10-18", "2026-10-17 09:00:00");
         addTask("TK-2026-002", "10月日常巡检（坝顶与下游坡）", "日常巡检", "REVIEWING", 80, "张巡检", "2026-10-20", "2026-10-19 08:30:00");
         addTask("TK-2026-003", "溢洪道专项检查", "专项检查", "PENDING", 0, "张巡检", "2026-10-25", "2026-10-21 09:10:00");
+        addTask("TK-2026-004", "尾坑水库现场巡检（2026-11-08）", "专项检查", "REVIEWING", 100, "张巡检", "2026-11-08", "2026-11-08 09:40:00");
         tasks.get(taskIdByCode("TK-2026-001")).defectCount = 3;
         tasks.get(taskIdByCode("TK-2026-002")).defectCount = 2;
+        tasks.get(taskIdByCode("TK-2026-004")).defectCount = 6;
     }
 
     private Defect addDefect(Long imageId, String category, String level, int levelValue, String status,
@@ -356,6 +373,44 @@ public class DataStore {
         return d;
     }
 
+    /** Add a defect using its real WGS84 coordinate (field photo). */
+    private Defect addDefectAt(Long imageId, String category, String level, int levelValue, String status,
+                               double confidence, String part, String station, double lengthMm, double widthMm,
+                               double areaM2, String foundTime, String aiAdvice,
+                               double lon, double lat, double elev, double decalW, double decalH, double decalRot) {
+        Defect d = new Defect();
+        d.id = defectSeq.incrementAndGet();
+        d.category = category;
+        d.categoryName = categoryName(category);
+        d.code = "WKSK-" + category + "-2026-" + String.format("%04d", d.id % 10000);
+        d.level = level;
+        d.levelValue = levelValue;
+        d.status = status;
+        d.confidence = confidence;
+        d.part = part;
+        d.station = station;
+        d.size = new DefectSize(lengthMm, widthMm, areaM2);
+        d.foundTime = foundTime;
+        d.imageId = imageId;
+        InspectImage img = imageId == null ? null : images.get(imageId);
+        d.imageUrl = img == null ? "/uploads/weikeng_5508_0236.JPG" : img.url;
+        d.landmarkId = "LM-WK-SITE-01";
+        d.landmarkPk = null;
+        d.aiAdvice = aiAdvice;
+        DefectGeo g = new DefectGeo();
+        g.lon = round6(lon);
+        g.lat = round6(lat);
+        g.elev = round(elev);
+        g.enu = new double[0];
+        g.normal = new double[]{0, 0, 1};
+        g.decal = new DefectGeo.Decal();
+        g.decal.width = decalW;
+        g.decal.height = decalH;
+        g.decal.rotation = decalRot;
+        d.geo = g;
+        defects.put(d.id, d);
+        return d;
+    }
     public static String categoryName(String category) {
         if ("CR".equals(category)) return "裂缝";
         if ("SP".equals(category)) return "渗漏/渗水";
@@ -393,6 +448,26 @@ public class DataStore {
         addDefect(null, "DF", "Ⅱ", 2, "PENDING_REVIEW", 0.80, "坝顶", "K0+060", 0, 0, 0,
                 "2026-10-20 16:00:00", "LM-QH-JC-01", "监测数据异常（SELF 范围仅演示）：建议加密观测并复核",
                 60, -2, 1.2, 0, 0, 1, 1.2, 1.2, 0);
+
+        // 2026-11-08 尾坑水库现场巡检照片（DJI M3E EXIF 经纬度；elev 为地面高程）
+        addDefectAt(wkImage0236, "SL", "Ⅱ", 2, "PENDING_REVIEW", 0.86, "库岸护坡", "WK0+020", 0, 0, 0,
+                "2026-11-08 09:55:08", "现场照片显示库岸护坡与水面交界处存在冲刷、局部破损迹象，建议现场核实范围后清理回填。",
+                115.339913146, 28.058352970, 43.23, 1.8, 1.0, 0);
+        addDefectAt(wkImage0035, "SL", "Ⅱ", 2, "PENDING_REVIEW", 0.84, "坝后坡脚", "WK0+160", 0, 0, 0,
+                "2026-11-08 09:50:07", "现场照片显示坝后坡脚砌体/排水沟附近存在局部破损，建议核查砌体砂浆和排水通畅情况。",
+                115.342054429, 28.057114475, 42.37, 1.5, 1.2, 0);
+        addDefectAt(wkImage0069, "BI", "Ⅰ", 1, "PENDING_REVIEW", 0.78, "库岸", "WK0+240", 0, 0, 0,
+                "2026-11-08 09:50:49", "现场照片显示近岸水面存在藻类/漂浮物聚集，建议取样确认水质并清理。",
+                115.341301512, 28.056271259, 42.63, 2.0, 1.5, 0);
+        addDefectAt(wkImage0074, "BI", "Ⅰ", 1, "PENDING_REVIEW", 0.76, "巡查道路", "WK0+300", 0, 0, 0,
+                "2026-11-08 09:50:55", "现场照片显示巡查道路两侧植被侵入，建议安排清理并恢复巡查通道。",
+                115.341000929, 28.055749239, 42.64, 1.2, 1.0, 0);
+        addDefectAt(wkImage0187, "SL", "Ⅱ", 2, "PENDING_REVIEW", 0.83, "库岸", "WK0+380", 0, 0, 0,
+                "2026-11-08 09:54:08", "现场照片显示库岸土体存在冲刷痕迹，建议核查岸坡稳定并采取护岸措施。",
+                115.341547402, 28.059683994, 43.06, 2.2, 1.4, 0);
+        addDefectAt(wkImage0216, "SL", "Ⅱ", 2, "PENDING_REVIEW", 0.85, "坝后护坡", "WK0+440", 0, 0, 0,
+                "2026-11-08 09:54:43", "现场照片显示护坡面板与栏杆附近存在局部破损，建议核查结构缝和面板完整性。",
+                115.340600792, 28.059069043, 43.00, 1.6, 1.1, 0);
     }
 
     private Alarm addAlarm(String level, String levelName, String title, String content, String time,

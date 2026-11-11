@@ -306,7 +306,12 @@ public class PersistenceService {
                                 + "enu_x, enu_y, enu_z, normal_x, normal_y, normal_z, decal_width, decal_height, decal_rotation) "
                                 + "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                         d.id, PROJECT_ID, d.landmarkId, d.part, g.lon, g.lat, g.elev,
-                        g.enu[0], g.enu[1], g.enu[2], g.normal[0], g.normal[1], g.normal[2],
+                        g.enu != null && g.enu.length >= 3 ? g.enu[0] : 0,
+                        g.enu != null && g.enu.length >= 3 ? g.enu[1] : 0,
+                        g.enu != null && g.enu.length >= 3 ? g.enu[2] : 0,
+                        g.normal != null && g.normal.length >= 3 ? g.normal[0] : 0,
+                        g.normal != null && g.normal.length >= 3 ? g.normal[1] : 0,
+                        g.normal != null && g.normal.length >= 3 ? g.normal[2] : 1,
                         g.decal == null ? null : g.decal.width,
                         g.decal == null ? null : g.decal.height,
                         g.decal == null ? null : g.decal.rotation);
