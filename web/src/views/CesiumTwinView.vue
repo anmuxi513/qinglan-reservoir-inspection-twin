@@ -124,7 +124,6 @@ const MODEL_ORIGIN = {
   // WebODM 模型局部最低点约 32.29m：整体下移，让模型底部贴合地面
   elev: Number(import.meta.env.VITE_MODEL_ELEV || 0) - 32.29426956176758 - 2.0,
 }
-const MODEL_GLB_CENTER = { x: -45.342933654785156, y: -22.870880126953125 }
 const VIEW_OFFSET = { east: 120, north: -940, up: 260 }   // 下游正前方固定视角（ENU）
 const VIEW_TARGET = { east: 0, north: 0, up: 22 }
 const embeddedCesium = new URLSearchParams(window.location.search).has('embed')
@@ -346,10 +345,8 @@ async function loadGlbModel() {
     const enu = Cesium.Transforms.eastNorthUpToFixedFrame(
       Cesium.Cartesian3.fromDegrees(MODEL_ORIGIN.lon, MODEL_ORIGIN.lat, MODEL_ORIGIN.elev),
     )
-    const localOffset = Cesium.Matrix4.fromTranslation(
-      new Cesium.Cartesian3(-MODEL_GLB_CENTER.x, -MODEL_GLB_CENTER.y, 0),
-    )
-    const modelMatrix = Cesium.Matrix4.multiply(enu, localOffset, new Cesium.Matrix4())
+    // CESIUM_RTC 中心就是模型局部原点，不能再用模型包围盒中心做二次平移
+    const modelMatrix = enu
     const model = await Cesium.Model.fromGltfAsync({
       url: MODEL_GLB_URL,
       upAxis: Cesium.Axis.Z,
