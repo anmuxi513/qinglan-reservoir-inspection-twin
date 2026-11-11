@@ -121,7 +121,8 @@ const MODEL_GLB_URL = String(import.meta.env.VITE_MODEL_GLB_URL || '').trim()
 const MODEL_ORIGIN = {
   lon: Number(import.meta.env.VITE_MODEL_LON || 115.3410251909773),
   lat: Number(import.meta.env.VITE_MODEL_LAT || 28.057974781203473),
-  elev: Number(import.meta.env.VITE_MODEL_ELEV || 0),
+  // WebODM 模型局部最低点约 32.29m：整体下移，让模型底部贴合地面
+  elev: Number(import.meta.env.VITE_MODEL_ELEV || 0) - 32.29426956176758,
 }
 const MODEL_GLB_CENTER = { x: -45.342933654785156, y: -22.870880126953125 }
 const VIEW_OFFSET = { east: 120, north: -940, up: 260 }   // 下游正前方固定视角（ENU）
