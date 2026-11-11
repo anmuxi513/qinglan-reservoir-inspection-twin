@@ -117,6 +117,13 @@ const ORIGIN = { lon: 118.64127, lat: 30.21386, elev: 0 }
 const TILESET_URL = import.meta.env.VITE_TILESET_URL || '/tiles/tileset.json'
 const WATER_TILESET_URL = import.meta.env.VITE_WATER_TILESET_URL || '/tiles/water-tileset.json'
 const TILESET_NATIVE = String(import.meta.env.VITE_TILESET_NATIVE || '').toLowerCase() === 'true'
+const MODEL_GLB_URL = String(import.meta.env.VITE_MODEL_GLB_URL || '').trim()
+const MODEL_ORIGIN = {
+  lon: Number(import.meta.env.VITE_MODEL_LON || 115.3410251909773),
+  lat: Number(import.meta.env.VITE_MODEL_LAT || 28.057974781203473),
+  elev: Number(import.meta.env.VITE_MODEL_ELEV || 0),
+}
+const MODEL_GLB_CENTER = { x: -45.342933654785156, y: -22.870880126953125 }
 const VIEW_OFFSET = { east: 120, north: -940, up: 260 }   // 下游正前方固定视角（ENU）
 const VIEW_TARGET = { east: 0, north: 0, up: 22 }
 const embeddedCesium = new URLSearchParams(window.location.search).has('embed')
@@ -126,6 +133,7 @@ const cesiumHost = ref(null)
 const viewer = shallowRef(null)
 const enuFrame = shallowRef(null)
 const damTileset = shallowRef(null)
+const glbModel = shallowRef(null)
 const waterTileset = shallowRef(null)
 const defectEntities = []
 const fps = ref(0)
@@ -294,10 +302,14 @@ async function initViewer() {
     v.scene.postRender.addEventListener(() => { frameCount += 1 })
 
     loading.value = false
-    await loadTilesets()
-    if (!TILESET_NATIVE) {
-      loadExternalModels()
-      loadDefects()
+    if (MODEL_GLB_URL) {
+      await loadGlbModel()
+    } else {
+      await loadTilesets()
+      if (!TILESET_NATIVE) {
+        loadExternalModels()
+        loadDefects()
+      }
     }
   } catch (e) {
     loading.value = false
@@ -308,8 +320,61 @@ async function initViewer() {
 }
 
 
+function focusGlbModel(duration = 1.2) {
+  if (!viewerRef) return
+  const enu = Cesium.Transforms.eastNorthUpToFixedFrame(
+    Cesium.Cartesian3.fromDegrees(MODEL_ORIGIN.lon, MODEL_ORIGIN.lat, MODEL_ORIGIN.elev),
+  )
+  const camEnu = new Cesium.Cartesian3(0, -520, 420)
+  const targetEnu = new Cesium.Cartesian3(0, 0, 20)
+  const camCart = Cesium.Matrix4.multiplyByPoint(enu, camEnu, new Cesium.Cartesian3())
+  const targetCart = Cesium.Matrix4.multiplyByPoint(enu, targetEnu, new Cesium.Cartesian3())
+  const direction = Cesium.Cartesian3.normalize(Cesium.Cartesian3.subtract(targetCart, camCart, new Cesium.Cartesian3()), new Cesium.Cartesian3())
+  const up = Cesium.Matrix4.multiplyByPointAsVector(enu, new Cesium.Cartesian3(0, 0, 1), new Cesium.Cartesian3())
+  viewerRef.camera.flyTo({
+    destination: camCart,
+    orientation: { direction, up },
+    duration,
+  })
+}
+
+async function loadGlbModel() {
+  loading.value = true
+  loadingText.value = '正在加载实景三维模型…'
+  try {
+    const enu = Cesium.Transforms.eastNorthUpToFixedFrame(
+      Cesium.Cartesian3.fromDegrees(MODEL_ORIGIN.lon, MODEL_ORIGIN.lat, MODEL_ORIGIN.elev),
+    )
+    const localOffset = Cesium.Matrix4.fromTranslation(
+      new Cesium.Cartesian3(-MODEL_GLB_CENTER.x, -MODEL_GLB_CENTER.y, 0),
+    )
+    const modelMatrix = Cesium.Matrix4.multiply(enu, localOffset, new Cesium.Matrix4())
+    const model = await Cesium.Model.fromGltfAsync({
+      url: MODEL_GLB_URL,
+      upAxis: Cesium.Axis.Z,
+      forwardAxis: Cesium.Axis.X,
+      modelMatrix,
+      scale: 1.0,
+      minimumPixelSize: 32,
+    })
+    if (destroyed || !viewerRef) return
+    viewerRef.scene.primitives.add(model)
+    glbModel.value = model
+    tilesetState.value = '就绪'
+    loading.value = false
+    setTimeout(() => {
+      if (!destroyed && viewerRef && glbModel.value) focusGlbModel(1.2)
+    }, 500)
+  } catch (e) {
+    loading.value = false
+    errorMsg.value = '三维模型加载失败：' + (e && e.message ? e.message : String(e))
+    // eslint-disable-next-line no-console
+    console.error('[cesium] GLB 加载失败', e)
+  }
+}
+
 async function loadExternalModels() {
-  if (TILESET_NATIVE || !viewerRef || !enuFrame.value) return;
+  if (MODEL_GLB_URL || TILESET_NATIVE || !viewerRef || !enuFrame.value) return;
   const specs = [
     { url: '/models/power-station.glb', x: -155, y: -95, z: 1, scale: 16, label: '坝后电站' },
     { url: '/models/hydraulic-a.glb', x: 255, y: -35, z: 1, scale: 10, label: '泄水闸室' },
@@ -577,8 +642,9 @@ function focusDefectById(id) {
 function flyToGlobe() {
   if (!viewerRef) return
   closePanel()
-  let lon = ORIGIN.lon, lat = ORIGIN.lat
-  if (TILESET_NATIVE && damTileset.value && damTileset.value.boundingSphere) {
+  let lon = MODEL_GLB_URL ? MODEL_ORIGIN.lon : ORIGIN.lon
+  let lat = MODEL_GLB_URL ? MODEL_ORIGIN.lat : ORIGIN.lat
+  if (!MODEL_GLB_URL && TILESET_NATIVE && damTileset.value && damTileset.value.boundingSphere) {
     const carto = Cesium.Cartographic.fromCartesian(damTileset.value.boundingSphere.center)
     lon = Cesium.Math.toDegrees(carto.longitude)
     lat = Cesium.Math.toDegrees(carto.latitude)
@@ -593,6 +659,11 @@ function flyToGlobe() {
 
 function resetView() {
   if (!viewerRef) return
+  if (MODEL_GLB_URL && glbModel.value) {
+    focusGlbModel(1.0)
+    closePanel()
+    return
+  }
   if (TILESET_NATIVE && damTileset.value) {
     focusNativeModel(1.0)
     closePanel()
