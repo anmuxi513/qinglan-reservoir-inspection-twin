@@ -1791,4 +1791,19 @@ button:focus-visible { outline: 1px solid var(--glass-gold); outline-offset: 3px
   .cp-disease-footnote { padding-top: 2px; }
 }
 
+
+/* ===== 现场影像框按源图 5280x3960（4:3）自适应 ===== */
+.cp-defect-modal .cp-defect-main-img,
+.cp-defect-modal.fullscreen .cp-defect-main-img {
+  width: 100%;
+  height: auto !important;
+  min-height: 0 !important;
+  flex: 0 0 auto !important;
+  aspect-ratio: 5280 / 3960;
+}
+.cp-defect-modal .cp-defect-main-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 </style>
