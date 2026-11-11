@@ -122,7 +122,7 @@ const MODEL_ORIGIN = {
   lon: Number(import.meta.env.VITE_MODEL_LON || 115.3410251909773),
   lat: Number(import.meta.env.VITE_MODEL_LAT || 28.057974781203473),
   // WebODM 模型局部最低点约 32.29m：整体下移，让模型底部贴合地面
-  elev: Number(import.meta.env.VITE_MODEL_ELEV || 0) - 32.29426956176758,
+  elev: Number(import.meta.env.VITE_MODEL_ELEV || 0) - 32.29426956176758 - 2.0,
 }
 const MODEL_GLB_CENTER = { x: -45.342933654785156, y: -22.870880126953125 }
 const VIEW_OFFSET = { east: 120, north: -940, up: 260 }   // 下游正前方固定视角（ENU）
@@ -326,8 +326,8 @@ function focusGlbModel(duration = 1.2) {
   const enu = Cesium.Transforms.eastNorthUpToFixedFrame(
     Cesium.Cartesian3.fromDegrees(MODEL_ORIGIN.lon, MODEL_ORIGIN.lat, MODEL_ORIGIN.elev),
   )
-  const camEnu = new Cesium.Cartesian3(0, -520, 420)
-  const targetEnu = new Cesium.Cartesian3(0, 0, 20)
+  const camEnu = new Cesium.Cartesian3(0, -900, 900)
+  const targetEnu = new Cesium.Cartesian3(0, 0, 0)
   const camCart = Cesium.Matrix4.multiplyByPoint(enu, camEnu, new Cesium.Cartesian3())
   const targetCart = Cesium.Matrix4.multiplyByPoint(enu, targetEnu, new Cesium.Cartesian3())
   const direction = Cesium.Cartesian3.normalize(Cesium.Cartesian3.subtract(targetCart, camCart, new Cesium.Cartesian3()), new Cesium.Cartesian3())
