@@ -107,7 +107,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Bell, Camera, CaretBottom, Moon, Setting, Sunny, User, View } from '@element-plus/icons-vue'
+import { Bell, Camera, CaretBottom, Moon, Setting, Sunny, User } from '@element-plus/icons-vue'
 import Hamburger from '@/components/Hamburger.vue'
 import { useUserStore } from '@/stores/user'
 import { fetchDashboardOverview, mockMode } from '@/api'
@@ -143,14 +143,9 @@ const openGroups = computed(() => {
   if (path.startsWith('/inspection') || path.startsWith('/defects') || path.startsWith('/workorders')) return ['inspection']
   if (path === '/monitor') return ['monitor']
   if (path.startsWith('/users') || path.startsWith('/tenants')) return ['system']
-  if (path.startsWith('/panorama')) return ['visual']
   return []
 })
 const menuGroups = [
-  { index: 'visual', label: '三维可视化', icon: View, children: [
-    { label: '三维大屏', path: '/dashboard' },
-    { label: '720° 全景', path: '/panorama' }
-  ] },
   { index: 'inspection', label: '巡检业务', icon: Camera, children: [
     { label: '巡检任务', path: '/inspection' },
     { label: '病害管理', path: '/defects' },
