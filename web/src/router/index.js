@@ -46,6 +46,18 @@ const routes = [
         meta: { title: '病害管理' }
       },
       {
+        path: 'workorders',
+        name: 'workorders',
+        component: () => import('@/views/WorkOrdersView.vue'),
+        meta: { title: '工单管理', roles: ['SUPER_ADMIN', 'PROJECT_ADMIN'] }
+      },
+      {
+        path: 'panorama',
+        name: 'panorama',
+        component: () => import('@/views/PanoramaView.vue'),
+        meta: { title: '720° 全景' }
+      },
+      {
         path: 'monitor',
         name: 'monitor',
         component: () => import('@/views/MonitorView.vue'),
@@ -69,6 +81,12 @@ const routes = [
         name: 'users',
         component: () => import('@/views/UsersView.vue'),
         meta: { title: '用户与权限', roles: ['SUPER_ADMIN'] }
+      },
+      {
+        path: 'tenants',
+        name: 'tenants',
+        component: () => import('@/views/TenantsView.vue'),
+        meta: { title: '租户管理', roles: ['SUPER_ADMIN'] }
       }
     ]
   },

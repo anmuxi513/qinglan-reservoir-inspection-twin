@@ -57,7 +57,9 @@ const ROLE_PERMISSIONS = {
 
 /** 菜单/路由访问控制：未列出的路径默认所有角色可见 */
 const ROUTE_ALLOWED_ROLES = {
-  '/users': ['SUPER_ADMIN']
+  '/users': ['SUPER_ADMIN'],
+  '/tenants': ['SUPER_ADMIN'],
+  '/workorders': ['SUPER_ADMIN', 'PROJECT_ADMIN']
 }
 
 /** 旧角色命名/值兼容（历史 mock 与旧前端使用小写角色 key） */
@@ -161,7 +163,7 @@ export function homePathForRole(roleOrUser) {
 
 /** 可访问菜单路径集合（供布局层过滤菜单） */
 export function visibleMenuPaths(roleOrUser) {
-  return ['/dashboard', '/inspection', '/defects', '/monitor', '/users'].filter(function (path) {
+  return ['/dashboard', '/inspection', '/defects', '/workorders', '/monitor', '/panorama', '/users', '/tenants'].filter(function (path) {
     return canAccessPath(roleOrUser, path)
   })
 }
