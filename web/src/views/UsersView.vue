@@ -13,8 +13,8 @@
     <template v-else>
     <div class="hc-page-head">
       <div>
-        <div class="hc-title">用户与权限</div>
-        <div class="hc-sub">8 类角色 · RBAC + 数据范围 · 账号启停与操作留痕</div>
+        <div class="hc-title">用户管理</div>
+        <div class="hc-sub">账号台账 · 角色归属 · 部门归属 · 启停与操作留痕</div>
       </div>
       <div class="hc-spacer"></div>
       <el-button text :loading="loading" @click="loadUsers">

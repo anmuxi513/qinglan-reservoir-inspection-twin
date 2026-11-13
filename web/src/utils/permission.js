@@ -59,6 +59,8 @@ const ROLE_PERMISSIONS = {
 const ROUTE_ALLOWED_ROLES = {
   '/users': ['SUPER_ADMIN'],
   '/tenants': ['SUPER_ADMIN'],
+  '/roles': ['SUPER_ADMIN'],
+  '/orgs': ['SUPER_ADMIN'],
   '/workorders': ['SUPER_ADMIN', 'PROJECT_ADMIN']
 }
 
@@ -163,7 +165,7 @@ export function homePathForRole(roleOrUser) {
 
 /** 可访问菜单路径集合（供布局层过滤菜单） */
 export function visibleMenuPaths(roleOrUser) {
-  return ['/dashboard', '/inspection', '/defects', '/workorders', '/monitor', '/panorama', '/users', '/tenants'].filter(function (path) {
+  return ['/dashboard', '/inspection', '/defects', '/workorders', '/monitor', '/panorama', '/users', '/roles', '/orgs', '/tenants'].filter(function (path) {
     return canAccessPath(roleOrUser, path)
   })
 }

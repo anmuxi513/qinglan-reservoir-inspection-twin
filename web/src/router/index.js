@@ -80,7 +80,19 @@ const routes = [
         path: 'users',
         name: 'users',
         component: () => import('@/views/UsersView.vue'),
-        meta: { title: '用户与权限', roles: ['SUPER_ADMIN'] }
+        meta: { title: '用户管理', roles: ['SUPER_ADMIN'] }
+      },
+      {
+        path: 'roles',
+        name: 'roles',
+        component: () => import('@/views/RoleManageView.vue'),
+        meta: { title: '角色管理', roles: ['SUPER_ADMIN'] }
+      },
+      {
+        path: 'orgs',
+        name: 'orgs',
+        component: () => import('@/views/OrgManageView.vue'),
+        meta: { title: '组织管理', roles: ['SUPER_ADMIN'] }
       },
       {
         path: 'tenants',

@@ -142,7 +142,7 @@ const openGroups = computed(() => {
   const path = route.path
   if (path.startsWith('/inspection') || path.startsWith('/defects') || path.startsWith('/workorders')) return ['inspection']
   if (path === '/monitor') return ['monitor']
-  if (path.startsWith('/users') || path.startsWith('/tenants')) return ['system']
+  if (path.startsWith('/users') || path.startsWith('/roles') || path.startsWith('/orgs') || path.startsWith('/tenants')) return ['system']
   return []
 })
 const menuGroups = [
@@ -161,7 +161,9 @@ const menuGroups = [
   //   { label: 'AI 服务', path: '/ai-service' }
   // ] },
   { index: 'system', label: '系统管理', icon: User, children: [
-    { label: '用户与权限', path: '/users' },
+    { label: '用户管理', path: '/users' },
+    { label: '角色管理', path: '/roles' },
+    { label: '组织管理', path: '/orgs' },
     { label: '租户管理', path: '/tenants' }
   ] }
 ]
