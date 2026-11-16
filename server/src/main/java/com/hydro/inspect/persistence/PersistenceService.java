@@ -1,6 +1,6 @@
 package com.hydro.inspect.persistence;
 
-import com.hydro.inspect.model.AiJob;
+import com.hydro.inspect.model.RecognitionJob;
 import com.hydro.inspect.model.Alarm;
 import com.hydro.inspect.model.Defect;
 import com.hydro.inspect.model.DefectGeo;
@@ -42,7 +42,7 @@ import javax.sql.DataSource;
  * <ul>
  *   <li>startup: empty database -> write current seed; non-empty -> load into DataStore;</li>
  *   <li>after each mutating HTTP request -> flush if the data signature changed;</li>
- *   <li>{@code @Scheduled} fallback every 3s for async writes (mock AI job progress);</li>
+ *   <li>{@code @Scheduled} fallback every 3s for async writes (mock recognition job progress);</li>
  *   <li>{@code @PreDestroy} flush on shutdown.</li>
  * </ul>
  * <p>H2 (default profile) and MySQL (profile mysql) share the same SQL because the
@@ -161,7 +161,7 @@ public class PersistenceService {
     // ---------------------------------------------------------------- signature
 
     /**
-     * Cheap change detector over ids/status/progress/counters. AI async writes change
+     * Cheap change detector over ids/status/progress/counters. recognition async writes change
      * job progress / task counters / defect set, so they are covered here.
      */
     private long computeSignature() {
@@ -185,7 +185,7 @@ public class PersistenceService {
             h = h * 31 + img.id;
             h = h * 31 + hash(img.status);
         }
-        for (AiJob j : store.jobs.values()) {
+        for (RecognitionJob j : store.jobs.values()) {
             h = h * 31 + j.id;
             h = h * 31 + hash(j.status);
             h = h * 31 + j.progress;
@@ -283,7 +283,7 @@ public class PersistenceService {
     }
 
     private void persistJobs() {
-        for (AiJob j : store.jobs.values()) {
+        for (RecognitionJob j : store.jobs.values()) {
             jdbc.update("INSERT INTO ai_job (id, project_id, task_id, status, progress, total, done, defect_count, model_version) "
                             + "VALUES (?,?,?,?,?,?,?,?,?)",
                     j.id, PROJECT_ID, j.taskId, j.status, j.progress, j.total, j.done, j.defectCount, MODEL_VERSION);
@@ -430,9 +430,9 @@ public class PersistenceService {
             maxImage = Math.max(maxImage, img.id);
         }
 
-        // ai jobs
+        // recognition jobs
         for (Map<String, Object> r : jdbc.queryForList("SELECT * FROM ai_job ORDER BY id")) {
-            AiJob j = new AiJob();
+            RecognitionJob j = new RecognitionJob();
             j.id = asLong(r.get("id"), 0L);
             j.taskId = asLongNullable(r.get("task_id"));
             j.status = asString(r.get("status"), "SUCCESS");
@@ -544,7 +544,7 @@ public class PersistenceService {
             if ("RUNNING".equals(t.status)) {
                 boolean runningJob = false;
                 boolean successJob = false;
-                for (AiJob j : store.jobs.values()) {
+                for (RecognitionJob j : store.jobs.values()) {
                     if (t.id.equals(j.taskId)) {
                         if ("RUNNING".equals(j.status)) {
                             runningJob = true;

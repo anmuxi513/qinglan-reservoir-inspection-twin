@@ -1,9 +1,9 @@
 package com.hydro.inspect.controller;
 
 import com.hydro.inspect.common.ApiResponse;
-import com.hydro.inspect.model.AiJob;
+import com.hydro.inspect.model.RecognitionJob;
 import com.hydro.inspect.model.InspectTask;
-import com.hydro.inspect.service.AiService;
+import com.hydro.inspect.service.RecognitionService;
 import com.hydro.inspect.service.TaskService;
 import com.hydro.inspect.store.DataStore;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,9 +24,9 @@ import java.util.Map;
 public class TaskController {
 
     private final TaskService taskService;
-    private final AiService aiService;
+    private final RecognitionService aiService;
 
-    public TaskController(TaskService taskService, AiService aiService) {
+    public TaskController(TaskService taskService, RecognitionService aiService) {
         this.taskService = taskService;
         this.aiService = aiService;
     }
@@ -66,7 +66,7 @@ public class TaskController {
         if (taskService.recognizeTask(id) == null) {
             return ApiResponse.fail(404, "任务不存在");
         }
-        AiJob job = aiService.startJob(id);
+        RecognitionJob job = aiService.startJob(id);
         if (job == null) {
             return ApiResponse.fail(404, "任务不存在");
         }

@@ -1,6 +1,6 @@
 package com.hydro.inspect.store;
 
-import com.hydro.inspect.model.AiJob;
+import com.hydro.inspect.model.RecognitionJob;
 import com.hydro.inspect.model.Alarm;
 import com.hydro.inspect.model.Defect;
 import com.hydro.inspect.model.DefectGeo;
@@ -49,7 +49,7 @@ public class DataStore {
     public final Map<Long, Landmark> landmarks = new ConcurrentHashMap<Long, Landmark>();
     public final Map<Long, InspectTask> tasks = new ConcurrentHashMap<Long, InspectTask>();
     public final Map<Long, InspectImage> images = new ConcurrentHashMap<Long, InspectImage>();
-    public final Map<Long, AiJob> jobs = new ConcurrentHashMap<Long, AiJob>();
+    public final Map<Long, RecognitionJob> jobs = new ConcurrentHashMap<Long, RecognitionJob>();
     public final Map<Long, Defect> defects = new ConcurrentHashMap<Long, Defect>();
     public final Map<Long, Alarm> alarms = new ConcurrentHashMap<Long, Alarm>();
     public final Map<Long, WorkOrder> workOrders = new ConcurrentHashMap<Long, WorkOrder>();

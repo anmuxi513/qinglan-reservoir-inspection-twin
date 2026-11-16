@@ -6,6 +6,7 @@ server/uploads/*
 !server/uploads/samples/
 !server/uploads/samples/*.jpg
 scripts/.capture-profile/
+scripts/.perf/
 
 # env / secrets
 .env
@@ -27,11 +28,10 @@ Thumbs.db
 # runtime db
 server/data/
 
-# python
-ai/logs/
-integration/dji/logs/
-**/__pycache__/
 
 # capture profiles
 scripts/.*profile/
 scripts/.*-profile/
+
+# 本地杂物/归档（不参与 Git）
+_misc/

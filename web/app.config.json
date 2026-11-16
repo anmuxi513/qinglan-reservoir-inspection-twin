@@ -1,0 +1,15 @@
+{
+  "app": {
+    "dir": "webapp",
+    "packageName": "@web-ui/app",
+    "scripts": {
+      "dev": "dev",
+      "build": "build",
+      "preview": "preview",
+      "typecheck": "typecheck",
+      "build:analyze": "build:analyze"
+    },
+    "dist": "webapp/dist",
+    "uiRules": true
+  }
+}

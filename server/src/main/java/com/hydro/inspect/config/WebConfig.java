@@ -34,7 +34,7 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(new AuthInterceptor(store, authEnabled))
                 .addPathPatterns("/api/**")
                 .excludePathPatterns("/api/v1/auth/login", "/api/v1/health");
-        // 持久化：所有写请求结束后按需全量刷新到 H2/MySQL（AI 异步写入由 @Scheduled 兜底）
+        // 持久化：所有写请求结束后按需全量刷新到 H2/MySQL（识别异步写入由 @Scheduled 兜底）
         registry.addInterceptor(new PersistenceInterceptor(persistenceService))
                 .addPathPatterns("/api/**");
     }

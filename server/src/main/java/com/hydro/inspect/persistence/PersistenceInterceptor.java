@@ -10,7 +10,7 @@ import javax.servlet.http.HttpServletResponse;
 /**
  * Flush the in-memory store to the database after every mutating HTTP request.
  * The scheduled fallback in {@link PersistenceService} covers non-HTTP writes
- * (e.g. mock AI job progress written by an async thread).
+ * (e.g. mock recognition job progress written by an async thread).
  */
 public class PersistenceInterceptor implements HandlerInterceptor {
 

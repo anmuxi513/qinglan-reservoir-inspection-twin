@@ -12,7 +12,6 @@ Spring Boot 2.7.18 + JDK 8，默认端口 **8080**。
 - 可切换 MySQL：`--spring.profiles.active=mysql`
 - 演示模式：`AUTH_ENABLED=false`，跳过登录校验
 - 上传目录：`server/uploads`，通过 `/uploads/**` 访问
-- AI / DJI：通过环境变量代理到 8100 / 8101
 
 ---
 
@@ -71,15 +70,13 @@ data/seed.sql
 | 大屏 | `GET /api/v1/dashboard/overview` |
 | 任务 | `GET/POST /api/v1/tasks`、`GET /api/v1/tasks/{id}` |
 | 影像 | `POST /api/v1/tasks/{id}/images` |
-| 识别 | `POST /api/v1/tasks/{id}/recognize`、`GET /api/v1/ai/jobs/{jobId}` |
+| 识别 | `POST /api/v1/tasks/{id}/recognize` |
 | 病害 | `GET /api/v1/defects`、`GET /api/v1/defects/geo`、`GET /api/v1/defects/{id}` |
 | 复核 | `POST /api/v1/defects/{id}/review` |
-| 工单 | `GET/POST /api/v1/work-orders` |
+| 工单 | `GET/POST /api/v1/workorders` |
 | 告警 | `GET /api/v1/alarms`、`POST /api/v1/alarms/{id}/ack` |
 | 地标 | `GET /api/v1/landmarks` |
 | 用户 | `GET /api/v1/users`、`PUT /api/v1/users/{id}/status` |
-| AI 代理 | `GET /api/v1/integration/ai/status`、`POST /api/v1/integration/ai/infer` |
-| DJI 代理 | `GET /api/v1/integration/dji/status`、`GET/POST /api/v1/integration/dji/events`、`POST /api/v1/integration/dji/media` |
 
 ---
 

@@ -1,0 +1,18 @@
+{
+  "name": "@web-ui/app",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Web UI · 基于 Element Plus 的 B 端管理应用",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "pnpm vite build --mode production",
+    "build:analyze": "pnpm vite build --mode analyze",
+    "dev": "pnpm vite --mode development",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit --skipLibCheck"
+  },
+  "imports": {
+    "#/*": "./src/*"
+  }
+}
