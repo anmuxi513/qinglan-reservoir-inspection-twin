@@ -18,46 +18,49 @@
       <el-tag v-else type="info" effect="plain">只读角色 · 无新建权限</el-tag>
     </div>
 
-    <el-card shadow="never" class="flow-card">
+    <el-card shadow="never" class="inspection-overview">
+      <div class="overview-head">
+        <div class="overview-title"><h2>巡检流程</h2><span>从任务计划到结果入库的完整闭环</span></div>
+        <div class="overview-summary">
+          <div><b>{{ tasks.length }}</b><span>任务总数</span></div>
+          <div><b>{{ summaryStats[4].value }}</b><span>影像总数</span></div>
+          <div><b>{{ summaryStats[5].value }}</b><span>识别病害</span></div>
+          <div><b>{{ tasks.length ? Math.round(summaryStats[2].value / tasks.length * 100) : 0 }}<small>%</small></b><span>任务完成率</span></div>
+        </div>
+      </div>
       <div class="flow-strip">
         <button v-for="(step, index) in flowSteps" :key="step.key" type="button" class="flow-step" :class="{ active: activeFlow === step.key }" @click="selectFlow(step)">
-          <i>{{ index + 1 }}</i>
+          <i>{{ String(index + 1).padStart(2, '0') }}</i>
           <div><b>{{ step.label }}</b><span>{{ step.value }}{{ step.unit }}</span><em>{{ step.note }}</em></div>
         </button>
       </div>
     </el-card>
 
-    <div class="page-kpi-strip inspection-kpi">
-      <div v-for="item in summaryStats" :key="item.label" class="page-kpi">
-        <b>{{ item.value }}<small>{{ item.unit }}</small></b><span>{{ item.label }}</span><em class="kpi-note">{{ item.note }}</em>
+    <el-card shadow="never" class="task-workspace">
+      <div class="task-toolbar">
+        <div class="task-toolbar-head">
+          <div class="task-list-title"><h3>任务列表</h3><span>共 {{ filteredTasks.length }} 项</span></div>
+          <div class="quick-tabs">
+            <button v-for="tab in quickTabs" :key="tab.value" type="button" :class="{ active: filterStatus === tab.value }" @click="setStatusTab(tab.value)">{{ tab.label }}<em>{{ countTab(tab.value) }}</em></button>
+          </div>
+          <el-button text :loading="loading" @click="loadTasks"><el-icon><Refresh /></el-icon><span>刷新</span></el-button>
+        </div>
+        <div class="task-toolbar-filter">
+          <el-input v-model="filterName" placeholder="搜索任务名称 / 编号" clearable style="width: 220px">
+            <template #prefix><el-icon><Search /></el-icon></template>
+          </el-input>
+          <el-select v-model="filterType" placeholder="全部类型" clearable style="width: 140px">
+            <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+          <el-select v-model="filterAssignee" placeholder="全部负责人" clearable style="width: 140px">
+            <el-option v-for="name in assigneeOptions" :key="name" :label="name" :value="name" />
+          </el-select>
+          <el-button type="primary" @click="loadTasks">查询</el-button>
+          <el-button @click="resetFilters">重置</el-button>
+          <div class="hc-spacer"></div>
+          <span class="toolbar-hint">{{ activeFlow === 'all' ? '展示全部任务' : '当前按流程筛选' }} · 双击任务可查看详情</span>
+        </div>
       </div>
-    </div>
-
-    <el-card shadow="never" class="filter-card">
-      <div class="filter-row">
-        <label class="filter-label">任务名称</label>
-        <el-input v-model="filterName" placeholder="搜索任务名称 / 编号" clearable style="width: 210px">
-          <template #prefix><el-icon><Search /></el-icon></template>
-        </el-input>
-        <label class="filter-label">巡检类型</label>
-        <el-select v-model="filterType" placeholder="全部类型" clearable style="width: 130px">
-          <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-        <label class="filter-label">任务状态</label>
-        <el-select v-model="filterStatus" placeholder="全部状态" clearable style="width: 130px">
-          <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-        <label class="filter-label">负责人</label>
-        <el-select v-model="filterAssignee" placeholder="全部负责人" clearable style="width: 120px">
-          <el-option v-for="name in assigneeOptions" :key="name" :label="name" :value="name" />
-        </el-select>
-        <el-button type="primary" @click="loadTasks">查询</el-button>
-        <el-button @click="resetFilters">重置</el-button>
-        <div class="filter-actions"><el-button text :loading="loading" @click="loadTasks">刷新</el-button></div>
-      </div>
-    </el-card>
-
-    <el-card shadow="never">
       <el-table v-loading="loading" :data="filteredTasks" class="inspection-table" @row-dblclick="openDetail">
         <el-table-column prop="code" label="任务编号" width="132" />
         <el-table-column label="任务名称" min-width="245">
@@ -317,16 +320,30 @@ const activeFlow = ref('all')
 const statusOptions = Object.entries(TASK_STATUS_MAP).map(([value, label]) => ({ value, label }))
 const typeOptions = computed(() => Array.from(new Set(tasks.value.map((t) => t.type).filter(Boolean))).map((value) => ({ value, label: taskTypeLabel(value) })))
 const assigneeOptions = computed(() => Array.from(new Set(tasks.value.map((t) => t.assignee).filter(Boolean))))
+const quickTabs = [
+  { label: '全部', value: '' },
+  { label: '待执行', value: 'PENDING' },
+  { label: '待复核', value: 'REVIEWING' },
+  { label: '已完成', value: 'DONE' }
+]
+function countTab(value) {
+  if (!value) return tasks.value.length
+  return tasks.value.filter((t) => t.status === value || (value === 'DONE' && t.status === 'COMPLETED')).length
+}
+function setStatusTab(value) {
+  filterStatus.value = value
+  activeFlow.value = 'all'
+}
 const filteredTasks = computed(() => tasks.value.filter((task) => {
   const keyword = filterName.value.trim()
   const nameHit = !keyword || (String(task.name || '') + String(task.code || '')).includes(keyword)
   const typeHit = !filterType.value || task.type === filterType.value
-  const statusHit = !filterStatus.value || task.status === filterStatus.value
+  const statusHit = !filterStatus.value || task.status === filterStatus.value || (filterStatus.value === 'DONE' && task.status === 'COMPLETED')
   const assigneeHit = !filterAssignee.value || task.assignee === filterAssignee.value
   return nameHit && typeHit && statusHit && assigneeHit && flowMatch(task)
 }))
 const summaryStats = computed(() => {
-  const done = tasks.value.filter((t) => t.status === 'DONE').length
+  const done = tasks.value.filter((t) => ['DONE', 'COMPLETED'].includes(t.status)).length
   const review = tasks.value.filter((t) => t.status === 'REVIEWING').length
   const doing = tasks.value.filter((t) => ['PROCESSING', 'REVIEWING'].includes(t.status)).length
   const images = tasks.value.reduce((sum, t) => sum + (t.imageCount || 0), 0)
@@ -778,4 +795,44 @@ onBeforeUnmount(() => {
 .drawer-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 8px; margin-top: 6px; }
 @media (max-width: 1100px) { .flow-step { padding: 10px 10px; } .flow-step em { display: none; } .inspection-metrics { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 760px) { .flow-strip { grid-template-columns: 1fr; } .flow-step { border-right: 0; border-bottom: 1px solid var(--el-border-color-lighter); min-height: 58px; } .flow-step:last-child { border-bottom: 0; } }
+
+/* ===== 巡检页面紧凑布局 ===== */
+.inspection-overview { margin-bottom: 14px; overflow: hidden; border: 1px solid var(--el-border-color-lighter); background: linear-gradient(135deg, var(--el-bg-color), var(--el-fill-color-lighter)); }
+.inspection-overview :deep(.el-card__body) { padding: 0; }
+.overview-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 13px 18px 9px; }
+.overview-title h2 { margin: 0; color: var(--el-text-color-primary); font-size: 15px; font-weight: 600; }
+.overview-title span { display: block; margin-top: 3px; color: var(--el-text-color-placeholder); font-size: 11px; }
+.overview-summary { display: flex; align-items: center; gap: 0; flex: none; }
+.overview-summary > div { min-width: 92px; padding: 0 16px; border-left: 1px solid var(--el-border-color-lighter); text-align: right; }
+.overview-summary b { display: block; color: var(--el-text-color-primary); font-size: 20px; line-height: 1.1; font-weight: 600; }
+.overview-summary b small { margin-left: 1px; color: var(--el-text-color-secondary); font-size: 10px; }
+.overview-summary span { display: block; margin-top: 3px; color: var(--el-text-color-placeholder); font-size: 10px; }
+.inspection-overview .flow-strip { border-top: 1px solid var(--el-border-color-lighter); }
+.inspection-overview .flow-step { min-height: 58px; padding: 9px 14px; }
+.inspection-overview .flow-step > i { width: 23px; height: 23px; border-radius: 6px; font-size: 10px; }
+.inspection-overview .flow-step b { font-size: 12px; }
+.inspection-overview .flow-step span { margin-top: 1px; font-size: 15px; }
+.inspection-overview .flow-step em { margin-top: 0; font-size: 9px; }
+.task-workspace { overflow: hidden; border: 1px solid var(--el-border-color-lighter); }
+.task-workspace :deep(.el-card__body) { padding: 0; }
+.task-toolbar { padding: 15px 18px 10px; border-bottom: 1px solid var(--el-border-color-lighter); background: var(--el-bg-color); }
+.task-toolbar-head { display: flex; align-items: center; gap: 18px; }
+.task-list-title { display: flex; align-items: baseline; gap: 7px; flex: none; }
+.task-list-title h3 { margin: 0; color: var(--el-text-color-primary); font-size: 15px; font-weight: 600; }
+.task-list-title span { color: var(--el-text-color-placeholder); font-size: 11px; }
+.quick-tabs { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 7px; background: var(--el-fill-color-lighter); }
+.quick-tabs button { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border: 0; border-radius: 5px; color: var(--el-text-color-secondary); background: transparent; font-size: 11px; cursor: pointer; transition: .15s ease; }
+.quick-tabs button:hover { color: var(--el-color-primary); }
+.quick-tabs button.active { color: var(--el-color-primary); background: var(--el-bg-color); box-shadow: 0 1px 3px rgba(20,40,70,.1); font-weight: 600; }
+.quick-tabs button em { min-width: 14px; padding: 0 4px; border-radius: 99px; color: var(--el-text-color-placeholder); background: var(--el-fill-color); font-size: 9px; font-style: normal; text-align: center; }
+.quick-tabs button.active em { color: var(--el-color-primary); background: var(--el-color-primary-light-9); }
+.task-toolbar-head > .el-button { margin-left: auto; }
+.task-toolbar-filter { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
+.toolbar-hint { color: var(--el-text-color-placeholder); font-size: 10px; white-space: nowrap; }
+.task-workspace :deep(.el-table) { --el-table-border-color: var(--el-border-color-lighter); font-size: 12px; }
+.task-workspace :deep(.el-table th.el-table__cell) { height: 40px; background: var(--el-fill-color-lighter); color: var(--el-text-color-secondary); font-size: 11px; font-weight: 500; }
+.task-workspace :deep(.el-table td.el-table__cell) { padding: 9px 0; }
+.task-workspace :deep(.el-table__row:hover > td.el-table__cell) { background: var(--el-color-primary-light-9); }
+@media (max-width: 1150px) { .overview-summary > div { min-width: 72px; padding: 0 10px; } .task-toolbar-head { flex-wrap: wrap; gap: 10px; } .quick-tabs { order: 3; width: 100%; } .toolbar-hint { display: none; } }
+@media (max-width: 760px) { .overview-head { align-items: flex-start; flex-direction: column; gap: 10px; } .overview-summary { width: 100%; } .overview-summary > div { flex: 1; padding: 0 8px; text-align: left; } .overview-summary > div:first-child { padding-left: 0; border-left: 0; } }
 </style>
