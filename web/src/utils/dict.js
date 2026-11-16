@@ -29,6 +29,7 @@ export const TASK_STATUS_MAP = {
   ASSIGNED: '已派发',
   PROCESSING: '执行中',
   REVIEWING: '待复核',
+  DONE: '已完成',
   COMPLETED: '已完成',
   CANCELED: '已取消'
 }
@@ -37,6 +38,7 @@ export const TASK_STATUS_TAG = {
   ASSIGNED: 'info',
   PROCESSING: 'warning',
   REVIEWING: 'warning',
+  DONE: 'success',
   COMPLETED: 'success',
   CANCELED: 'danger'
 }
