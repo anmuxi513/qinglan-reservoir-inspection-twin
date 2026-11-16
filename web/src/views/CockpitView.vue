@@ -44,38 +44,51 @@
 
     <!-- 左侧：工程 / 巡查 / 病害分布 -->
     <aside class="cp-rail cp-left" aria-label="工程运行与巡检总览">
-      <section class="cp-panel cp-operation">
+      <section class="cp-panel cp-operation cp-device-panel">
         <div class="cp-card-head">
-          <h2>工程运行</h2>
+          <h2>设备运行</h2>
           <div class="cp-card-actions">
             <div class="cp-card-tabs">
-              <button type="button" :class="{ active: cardTabs.operation === 'hydro' }" @click="cardTabs.operation = 'hydro'">水雨情</button>
-              <button type="button" :class="{ active: cardTabs.operation === 'project' }" @click="cardTabs.operation = 'project'">工情</button>
+              <button type="button" :class="{ active: deviceTab === 'overview' }" @click="deviceTab = 'overview'">设备总览</button>
+              <button type="button" :class="{ active: deviceTab === 'alarm' }" @click="deviceTab = 'alarm'">离线告警</button>
             </div>
             <button class="cp-card-detail" type="button" @click="go('/monitor')">详情</button>
           </div>
         </div>
-        <div v-if="cardTabs.operation === 'hydro'" class="cp-op cp-op-water">
-          <div class="cp-op-hero">
-            <div class="cp-gauge" :style="{ '--pct': waterFill + '%' }"><div class="cp-gauge-core"><b>{{ water.level ?? '—' }}</b><span>m</span><em>当前库水位</em></div></div>
-            <div class="cp-op-live">
-              <span class="cp-live-dot"></span><em>实时监测</em>
-              <div class="cp-op-gap">距汛限 <b>{{ floodGap }}</b><small>m</small></div>
-              <div class="cp-op-limit">汛限水位 {{ project.normalLevel ?? '—' }} m</div>
-              <div class="cp-op-safe">低于汛限 · 运行平稳</div>
+
+        <div v-if="deviceTab === 'overview'" class="cp-device-body">
+          <div class="cp-device-hero">
+            <div class="cp-gauge cp-device-gauge" :style="{ '--pct': deviceOnlinePercent + '%' }">
+              <div class="cp-gauge-core"><b>{{ deviceStats.online }}</b><em>在线设备</em></div>
+            </div>
+            <div class="cp-device-facts">
+              <div><span>设备总数</span><b>{{ deviceStats.total }}<small>台</small></b><em>机场 / 无人机 / 监测</em></div>
+              <div><span>在线率</span><b>{{ deviceOnlinePercent }}<small>%</small></b><em>较昨日 +1.2%</em></div>
+              <div><span>异常设备</span><b class="warn">{{ deviceStats.abnormal }}<small>台</small></b><em>1 离线 · 1 告警</em></div>
+              <div><span>数据更新</span><b>{{ deviceStats.heartbeat }}<small>s</small></b><em>最近心跳</em></div>
             </div>
           </div>
-          <div class="cp-echart cp-water-chart"><div class="cp-echart-label"><span>近 7 日水位</span><b>+0.18 m</b></div><MiniChart :option="waterChartOption" /></div>
-          <div class="cp-mini-grid"><div v-for="item in operationKpis.slice(1)" :key="item.label" class="cp-mini"><span>{{ item.label }}</span><b>{{ item.value }}<small>{{ item.unit }}</small></b><em>{{ item.note }}</em></div></div>
+          <div class="cp-device-list">
+            <div v-for="device in deviceList" :key="device.name" class="cp-device-row">
+              <span class="cp-device-dot" :class="device.status"></span>
+              <b>{{ device.name }}</b>
+              <span class="cp-device-model">{{ device.model }}</span>
+              <em>{{ device.metric }}</em>
+              <i :class="device.status">{{ device.statusText }}</i>
+            </div>
+          </div>
         </div>
-        <div v-else class="cp-op cp-op-project">
-          <div class="cp-project-head"><div class="cp-project-code">{{ project.name || '青岚水库' }}</div><div class="cp-health-pill"><span>工程健康度</span><b>{{ healthScore }}</b><em>/ 100</em></div></div>
-          <div class="cp-project-grid"><div v-for="item in projectSpecs" :key="item.label"><span>{{ item.label }}</span><b>{{ item.value }}<small>{{ item.unit }}</small></b><em>{{ item.note }}</em></div></div>
-          <div class="cp-project-bottom"><span>设备在线率 <b>{{ overview.onlineRate || 0 }}%</b></span><i class="cp-foot-dot"></i><span>监测断面正常</span></div>
+
+        <div v-else class="cp-device-alarms">
+          <div v-for="alarm in deviceAlarmList" :key="alarm.title" class="cp-device-alarm">
+            <span class="cp-device-dot" :class="alarm.status"></span>
+            <div><b>{{ alarm.title }}</b><span>{{ alarm.desc }}</span></div>
+            <em>{{ alarm.time }}</em>
+          </div>
+          <div class="cp-device-alarm-note">离线设备请及时检查供电与网络；告警设备已进入监测处置流程。</div>
         </div>
-        <div class="cp-card-foot">
-          <span>设备在线 {{ overview.onlineRate || 0 }}%</span><i class="cp-foot-dot"></i><span>监测正常</span>
-        </div>
+
+        <div class="cp-card-foot"><span>设备在线 {{ deviceOnlinePercent }}%</span><i class="cp-foot-dot"></i><span>异常 {{ deviceStats.abnormal }} 台</span></div>
       </section>
 
       <section class="cp-panel cp-patrol">
@@ -354,6 +367,20 @@ const stereo = ref(false)
 const vrScene = ref('坝顶')
 const dateRange = ref([])
 const cardTabs = reactive({ operation: 'hydro', patrol: 'tasks', parts: 'part', disease: 'status', risk: 'level', alarm: 'list' })
+const deviceTab = ref('overview')
+const deviceStats = reactive({ total: 16, online: 12, abnormal: 2, heartbeat: 8 })
+const deviceOnlinePercent = computed(() => Math.round((deviceStats.online / deviceStats.total) * 100))
+const deviceList = [
+  { name: '无人机机场', model: 'DJI Dock 2', status: 'online', statusText: '在线', metric: '舱温 26°C · 电量 85%' },
+  { name: '巡检无人机', model: 'M3E', status: 'online', statusText: '待命', metric: 'RTK 固定解 · 电量 86%' },
+  { name: '视频监控', model: '球机 C-03', status: 'offline', statusText: '离线', metric: '离线 18 分钟' },
+  { name: '渗压计', model: 'QH-DB-OP-001', status: 'warning', statusText: '告警', metric: '1.8 L/s · 数据波动' }
+]
+const deviceAlarmList = [
+  { title: '视频监控 C-03 离线', desc: '设备离线 18 分钟，未收到心跳数据', time: '14:02', status: 'offline' },
+  { title: '位移测点 DP-002 数据波动', desc: '连续 3 期偏差接近阈值，建议现场复核', time: '12:36', status: 'warning' },
+  { title: '渗压计 OP-001 数据中断', desc: '数据中断 6 分钟后恢复，已标记存疑', time: '10:18', status: 'warning' }
+]
 const hoverMarker = ref(null)
 const hoverMarkerPos = reactive({ x: 0, y: 0 })
 const markerTipStyle = computed(() => {
@@ -1805,5 +1832,46 @@ button:focus-visible { outline: 1px solid var(--glass-gold); outline-offset: 3px
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+/* ===== 设备运行卡片 ===== */
+.cp-device-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 7px; }
+.cp-device-hero { display: flex; align-items: center; gap: 11px; flex: none; }
+.cp-device-panel .cp-device-gauge { width: 84px; height: 84px; }
+.cp-device-panel .cp-device-gauge .cp-gauge-core b { font-size: 25px; letter-spacing: -.03em; }
+.cp-device-panel .cp-device-gauge .cp-gauge-core b::after { content: ''; }
+.cp-device-panel .cp-device-gauge .cp-gauge-core em { font-size: 8px; margin-top: 3px; }
+.cp-device-facts { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 10px; }
+.cp-device-facts > div { min-width: 0; }
+.cp-device-facts span { display: block; color: rgba(244,239,228,.42); font-size: 7px; }
+.cp-device-facts b { display: block; color: #f1eadb; font-family: var(--font-num); font-size: 18px; line-height: 1.15; font-weight: 400; white-space: nowrap; }
+.cp-device-facts b small { margin-left: 2px; color: rgba(244,239,228,.4); font-family: var(--font-sans); font-size: 8px; }
+.cp-device-facts b.warn { color: #e3c078; }
+.cp-device-facts em { display: block; margin-top: 1px; color: rgba(244,239,228,.30); font-size: 6px; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-device-list { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: 2px; padding-top: 1px; }
+.cp-device-row { display: flex; align-items: center; gap: 6px; min-height: 25px; border-bottom: 1px solid rgba(255,255,255,.065); }
+.cp-device-row:last-child { border-bottom: 0; }
+.cp-device-dot { width: 5px; height: 5px; flex: none; border-radius: 50%; background: #97c6b0; box-shadow: 0 0 6px rgba(151,198,176,.75); }
+.cp-device-dot.offline { background: #c97b63; box-shadow: 0 0 6px rgba(201,123,99,.7); }
+.cp-device-dot.warning { background: #e3c078; box-shadow: 0 0 6px rgba(227,192,120,.7); }
+.cp-device-row b { width: 62px; flex: none; color: rgba(244,239,228,.86); font-size: 10px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-device-model { width: 66px; flex: none; color: rgba(244,239,228,.38); font-size: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-device-row em { flex: 1; min-width: 0; color: rgba(244,239,228,.55); font-size: 8px; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-device-row i { width: 26px; flex: none; color: #97c6b0; font-size: 7px; font-style: normal; text-align: right; }
+.cp-device-row i.offline { color: #c97b63; }
+.cp-device-row i.warning { color: #e3c078; }
+.cp-device-alarms { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 7px; }
+.cp-device-alarm { display: flex; align-items: flex-start; gap: 7px; padding: 6px 7px; border-radius: 5px; background: rgba(255,255,255,.025); }
+.cp-device-alarm .cp-device-dot { margin-top: 4px; }
+.cp-device-alarm > div { flex: 1; min-width: 0; }
+.cp-device-alarm b { display: block; color: rgba(244,239,228,.84); font-size: 9px; font-weight: 400; }
+.cp-device-alarm span { display: block; margin-top: 2px; color: rgba(244,239,228,.38); font-size: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-device-alarm em { color: rgba(244,239,228,.32); font-family: var(--font-num); font-size: 8px; font-style: normal; }
+.cp-device-alarm-note { padding: 5px 7px; border-radius: 4px; color: rgba(244,239,228,.35); background: rgba(255,255,255,.02); font-size: 7px; line-height: 1.6; }
+@media (max-height: 950px) {
+  .cp-device-panel .cp-device-gauge { width: 74px; height: 74px; }
+  .cp-device-panel .cp-device-gauge .cp-gauge-core b { font-size: 22px; }
+  .cp-device-facts b { font-size: 16px; }
+  .cp-device-row { min-height: 22px; }
 }
 </style>
