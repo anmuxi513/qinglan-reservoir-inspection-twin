@@ -8,7 +8,7 @@ import '@vben/styles';
 import '@vben/styles/ele';
 
 import { useTitle } from '@vueuse/core';
-import ElementPlus, { ElLoading } from 'element-plus';
+import ElementPlus from 'element-plus';
 
 import 'element-plus/dist/index.css';
 
@@ -41,8 +41,6 @@ async function bootstrap(namespace: string) {
   // 水利平台迁移阶段：旧页面使用全局 el-* 组件，先在应用启动时安装 Element Plus。
   app.use(ElementPlus);
 
-  // 注册Element Plus提供的v-loading指令
-  app.directive('loading', ElLoading.directive);
 
   // 注册Vben提供的v-loading和v-spinning指令
   registerLoadingDirective(app, {

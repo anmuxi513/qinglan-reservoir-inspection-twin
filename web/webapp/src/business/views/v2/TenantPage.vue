@@ -79,7 +79,7 @@ function save() { ElMessage.success('租户配置已保存（原型演示）'); 
           <ElTableColumn label="状态" width="90"><template #default="{ row }"><ElTag :type="row.status === 'ACTIVE' ? 'success' : 'info'" effect="light" size="small">{{ row.status === 'ACTIVE' ? '启用' : '停用' }}</ElTag></template></ElTableColumn>
           <ElTableColumn label="操作" fixed="right" width="130"><template #default="{ row }"><ElButton link size="small" type="primary" @click="openDetail(row)">详情</ElButton><ElButton link size="small" @click="toggle(row)">{{ row.status === 'ACTIVE' ? '停用' : '启用' }}</ElButton></template></ElTableColumn>
         </ElTable>
-        <div class="flex items-center justify-between border-t border-border px-3 py-2"><span class="text-[11px] text-muted-foreground">共 {{ filtered.length }} 个租户</span><ElPagination v-model:current-page="page" v-model:page-size="pageSize" :total="filtered.length" background layout="prev, pager, next" small /></div>
+        <div class="flex items-center justify-between border-t border-border px-3 py-2"><span class="text-[11px] text-muted-foreground">共 {{ filtered.length }} 个租户</span><ElPagination v-model:current-page="page" v-model:page-size="pageSize" :total="filtered.length" background layout="prev, pager, next" size="small" /></div>
       </div>
     </div>
 

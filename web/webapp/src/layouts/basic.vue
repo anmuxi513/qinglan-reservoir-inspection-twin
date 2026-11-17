@@ -17,6 +17,7 @@ import { useAccessStore, useUserStore } from '@vben/stores';
 
 import { $t } from '#/locales';
 import { useAuthStore } from '#/store';
+import BusinessHeaderActions from '#/business/HeaderActions.vue';
 import LoginForm from '#/views/_core/authentication/login.vue';
 
 const notifications = ref<NotificationItem[]>([
@@ -222,6 +223,9 @@ watch(
       >
         <LoginForm />
       </AuthenticationLoginExpiredModal>
+    </template>
+    <template #header-right-999>
+      <BusinessHeaderActions />
     </template>
     <template #lock-screen>
       <LockScreen :avatar @to-login="handleLogout" />

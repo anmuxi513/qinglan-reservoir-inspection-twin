@@ -68,8 +68,8 @@ const routes: RouteRecordRaw[] = [
     ],
   },
 
-  // 数字孪生大屏从左侧菜单进入；实景三维和 720 全景通过大屏内场景切换。
-  { name: 'WaterDashboard', path: '/water/dashboard', component: DashboardPage, meta: { icon: 'lucide:layout-dashboard', order: 40, title: '数字孪生大屏' } },
+  // 数字孪生大屏从顶栏业务入口进入；实景三维和 720 全景通过大屏内场景切换。
+  { name: 'WaterDashboard', path: '/water/dashboard', component: DashboardPage, meta: { hideInMenu: true, hideInTab: true, title: '三维大屏' } },
   { name: 'WaterCesium', path: '/water/cesium', component: CesiumPage, meta: { hideInMenu: true, hideInTab: true, title: '实景三维' } },
   { name: 'WaterVr', path: '/water/vr', component: VrPage, meta: { hideInMenu: true, hideInTab: true, title: '720° 全景' } },
 

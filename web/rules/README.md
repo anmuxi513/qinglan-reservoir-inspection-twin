@@ -159,6 +159,7 @@ UI 底座页面（后续会持续累加）：
 - UI 底座页面、组件、主题、Token、路由壳不允许出现业务字段。
 - 业务代码不得修改 UI 底座页面、组件、布局、Token、路由壳。
 - UI 底座不得 import 业务代码。
+- 唯一例外：`webapp/src/layouts/basic.vue` 可以引用 `#/business/HeaderActions.vue` 作为业务顶栏入口。
 - 业务代码不得 import UI 规范页面。
 - 业务页面只能引用 UI 底座提供的通用组件和 WLHU 组件。
 - 业务路由只能从 webapp/src/business/routes.ts 导出。

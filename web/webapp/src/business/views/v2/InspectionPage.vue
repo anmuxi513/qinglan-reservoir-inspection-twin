@@ -223,7 +223,7 @@ onMounted(loadTasks);
           <ElTableColumn label="操作" fixed="right" width="100"><template #default="{ row }"><ElButton link size="small" type="primary" @click="openDetail(row)">详情</ElButton></template></ElTableColumn>
         </ElTable>
       </div>
-      <div class="flex shrink-0 items-center justify-between border-t border-border px-3 py-2"><span class="text-[11px] text-muted-foreground">共 {{ filtered.length }} 条任务</span><ElPagination v-model:current-page="page" v-model:page-size="pageSize" :total="filtered.length" background layout="prev, pager, next" small /></div>
+      <div class="flex shrink-0 items-center justify-between border-t border-border px-3 py-2"><span class="text-[11px] text-muted-foreground">共 {{ filtered.length }} 条任务</span><ElPagination v-model:current-page="page" v-model:page-size="pageSize" :total="filtered.length" background layout="prev, pager, next" size="small" /></div>
     </div>
 
     <ElDialog v-model="createVisible" destroy-on-close title="新建巡检任务" width="620px">

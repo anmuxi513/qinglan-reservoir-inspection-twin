@@ -51,7 +51,7 @@
       <div>
         <b>三维场景加载失败</b>
         <p>{{ errorMsg }}</p>
-        <p class="cz-error-tip">请确认浏览器已启用 WebGL2，且 {{ TILESET_URL }} 静态资源可访问。</p>
+        <p class="cz-error-tip">请确认浏览器已启用 WebGL2，并检查三维服务配置。</p>
       </div>
       <el-button size="small" @click="retry">重试</el-button>
     </div>
@@ -105,6 +105,7 @@ const props = defineProps({ embedded: { type: Boolean, default: false } })
 import * as Cesium from 'cesium'
 import 'cesium/Build/Cesium/Widgets/widgets.css'
 import { ElMessage } from 'element-plus'
+import { Loading, MagicStick, WarningFilled } from '@element-plus/icons-vue'
 import { fetchDefectsGeo, fetchDefectDetail } from '#/business/api'
 import { getDefectShowcase } from '#/business/data/defectShowcase'
 import { defectPinForLevel } from '#/business/utils/defectIcons'
@@ -116,8 +117,8 @@ import {
 // 示范水库工程原点（与 docs/03 一致的口径：CGCS2000 + 1985 高程）
 // 演示环境无真实地形：模型贴合椭球面（elev=0）；生产环境应改为 1985 高程 + 本地地形服务
 const ORIGIN = { lon: 118.64127, lat: 30.21386, elev: 0 }
-const TILESET_URL = import.meta.env.VITE_TILESET_URL || '/business/tiles/tileset.json'
-const WATER_TILESET_URL = import.meta.env.VITE_WATER_TILESET_URL || '/business/tiles/water-tileset.json'
+const TILESET_URL = String(import.meta.env.VITE_TILESET_URL || '').trim()
+const WATER_TILESET_URL = String(import.meta.env.VITE_WATER_TILESET_URL || '').trim()
 const TILESET_NATIVE = String(import.meta.env.VITE_TILESET_NATIVE || '').toLowerCase() === 'true'
 const MODEL_GLB_URL = String(import.meta.env.VITE_MODEL_GLB_URL || '').trim()
 const MODEL_ORIGIN = {
@@ -413,6 +414,10 @@ function focusNativeModel(duration = 1.2) {
 }
 
 async function loadTilesets() {
+  if (!TILESET_URL) {
+    tilesetState.value = '未配置'
+    return
+  }
   loading.value = true
   loadingText.value = '正在加载 3D Tiles（坝体 / 溢洪道 / 库面）…'
   try {
@@ -436,7 +441,7 @@ async function loadTilesets() {
     }
 
     // 水面 tileset 单独容错，不能影响坝体主场景
-    if (!TILESET_NATIVE) try {
+    if (!TILESET_NATIVE && WATER_TILESET_URL) try {
       const water = await Cesium.Cesium3DTileset.fromUrl(WATER_TILESET_URL, {
         maximumScreenSpaceError: 16,
       })

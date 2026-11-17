@@ -78,7 +78,7 @@ onMounted(load);
           <ElTableColumn label="状态" width="110"><template #default="{ row }"><ElTag :type="statusTag(row.status)" effect="light" size="small">{{ statusMap[row.status] || row.status }}</ElTag></template></ElTableColumn>
           <ElTableColumn label="操作" fixed="right" width="140"><template #default="{ row }"><ElButton link size="small" type="primary" @click="openDetail(row)">详情</ElButton><ElButton link size="small" @click="remind(row)">督办</ElButton></template></ElTableColumn>
         </ElTable>
-        <div class="flex items-center justify-between border-t border-border px-3 py-2"><span class="text-[11px] text-muted-foreground">共 {{ filtered.length }} 条工单</span><ElPagination v-model:current-page="page" v-model:page-size="pageSize" :total="filtered.length" background layout="prev, pager, next" small /></div>
+        <div class="flex items-center justify-between border-t border-border px-3 py-2"><span class="text-[11px] text-muted-foreground">共 {{ filtered.length }} 条工单</span><ElPagination v-model:current-page="page" v-model:page-size="pageSize" :total="filtered.length" background layout="prev, pager, next" size="small" /></div>
       </div>
     </div>
 

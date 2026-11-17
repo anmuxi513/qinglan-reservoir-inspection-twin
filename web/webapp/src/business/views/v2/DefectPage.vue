@@ -155,7 +155,7 @@ onMounted(async () => {
           <ElTableColumn label="发现时间" prop="foundTime" min-width="160" />
           <ElTableColumn fixed="right" label="操作" width="90"><template #default="{ row }"><ElButton link size="small" type="primary" @click="openDetail(row)">详情</ElButton></template></ElTableColumn>
         </ElTable>
-        <div class="flex items-center justify-between border-t border-border px-3 py-2"><span class="text-[11px] text-muted-foreground">共 {{ total }} 条病害</span><ElPagination v-model:current-page="page" v-model:page-size="size" :total="total" background layout="prev, pager, next" small @current-change="load" @size-change="load" /></div>
+        <div class="flex items-center justify-between border-t border-border px-3 py-2"><span class="text-[11px] text-muted-foreground">共 {{ total }} 条病害</span><ElPagination v-model:current-page="page" v-model:page-size="size" :total="total" background layout="prev, pager, next" size="small" @current-change="load" @size-change="load" /></div>
       </div>
     </div>
 

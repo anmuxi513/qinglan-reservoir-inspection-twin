@@ -37,7 +37,11 @@ for (const dir of BASE_DIRS) {
   for (const file of await walk(join(ROOT, dir))) {
     const rel = relative(ROOT, file).replaceAll('\\', '/');
     if (rel === BUSINESS_ROUTE_LOADER) continue;
-    const text = await readFile(file, 'utf8');
+    let text = await readFile(file, 'utf8');
+    // 业务顶栏入口是唯一固定扩展点：布局只允许引用这个组件。
+    if (rel === 'webapp/src/layouts/basic.vue') {
+      text = text.replace("import BusinessHeaderActions from '#/business/HeaderActions.vue';", '');
+    }
     if (/#\/business|from ['\"]\.\.?\/.*business|\/business\//.test(text)) {
       errors.push(rel + ' 引用了业务代码，UI 底座不能依赖业务');
     }
