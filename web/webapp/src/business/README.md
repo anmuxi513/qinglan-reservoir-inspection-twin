@@ -26,3 +26,28 @@ business/
 ```
 
 根目录的 `app.config.json` 负责应用槽位，业务替换不需要改底座。
+
+
+## 业务边界
+
+业务代码只能放在本目录。
+
+允许引用 UI 底座通用组件和 WLHU 组件。
+
+禁止修改：
+
+    webapp/src/views/spec
+    webapp/src/components/spec
+    webapp/src/components/wlhu
+    webapp/src/layouts
+    webapp/src/router
+    webapp/src/store
+    webapp/src/views/_core
+
+业务路由唯一入口：
+
+    webapp/src/business/routes.ts
+
+业务资源目录：
+
+    webapp/public/business

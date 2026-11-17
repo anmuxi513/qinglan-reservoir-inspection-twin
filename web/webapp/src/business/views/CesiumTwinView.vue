@@ -116,8 +116,8 @@ import {
 // 示范水库工程原点（与 docs/03 一致的口径：CGCS2000 + 1985 高程）
 // 演示环境无真实地形：模型贴合椭球面（elev=0）；生产环境应改为 1985 高程 + 本地地形服务
 const ORIGIN = { lon: 118.64127, lat: 30.21386, elev: 0 }
-const TILESET_URL = import.meta.env.VITE_TILESET_URL || '/tiles/tileset.json'
-const WATER_TILESET_URL = import.meta.env.VITE_WATER_TILESET_URL || '/tiles/water-tileset.json'
+const TILESET_URL = import.meta.env.VITE_TILESET_URL || '/business/tiles/tileset.json'
+const WATER_TILESET_URL = import.meta.env.VITE_WATER_TILESET_URL || '/business/tiles/water-tileset.json'
 const TILESET_NATIVE = String(import.meta.env.VITE_TILESET_NATIVE || '').toLowerCase() === 'true'
 const MODEL_GLB_URL = String(import.meta.env.VITE_MODEL_GLB_URL || '').trim()
 const MODEL_ORIGIN = {
@@ -179,6 +179,7 @@ async function initViewer() {
   loading.value = true
   loadingText.value = '正在初始化 Cesium 场景…'
   try {
+    window.CESIUM_BASE_URL = '/business/cesium/'
     const v = new Cesium.Viewer(cesiumHost.value, {
       animation: false,
       timeline: false,
@@ -377,9 +378,9 @@ async function loadGlbModel() {
 async function loadExternalModels() {
   if (MODEL_GLB_URL || TILESET_NATIVE || !viewerRef || !enuFrame.value) return;
   const specs = [
-    { url: '/models/power-station.glb', x: -155, y: -95, z: 1, scale: 16, label: '坝后电站' },
-    { url: '/models/hydraulic-a.glb', x: 255, y: -35, z: 1, scale: 10, label: '泄水闸室' },
-    { url: '/models/hydraulic-d.glb', x: 145, y: -85, z: 1, scale: 10, label: '管理区建筑' },
+    { url: '/business/models/power-station.glb', x: -155, y: -95, z: 1, scale: 16, label: '坝后电站' },
+    { url: '/business/models/hydraulic-a.glb', x: 255, y: -35, z: 1, scale: 10, label: '泄水闸室' },
+    { url: '/business/models/hydraulic-d.glb', x: 145, y: -85, z: 1, scale: 10, label: '管理区建筑' },
   ];
   for (const spec of specs) {
     try {

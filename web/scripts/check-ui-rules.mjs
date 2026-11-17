@@ -5,7 +5,7 @@
  * 用法：pnpm check:ui-rules        # 全量扫描
  *      node scripts/check-ui-rules.mjs
  *
- * 规则与项目根目录 rules/UI-wlhu.md、skill/ 一一对应：
+ * 规则与项目根目录 rules/README.md、skill/ 一一对应：
  *   UI-01 页面必须以 <Page> 开头（页面容器统一）
  *   UI-02 views 下禁止 <style> 块（只用 Tailwind 语义类 + 既有组件）
  *   UI-03 禁止白名单外的硬编码色值
@@ -29,8 +29,8 @@ const SKIP_VIEWS_DIRS = new Set(['demos']);
 
 /** 既定的图表色板 + 地图轨迹配色（唯一允许出现的色值） */
 const ALLOWED_COLORS = new Set([
-  '#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#909399',
-  '#22c1a4', '#ffffff', '#fff',
+  '#006be6', '#57d188', '#efbd48', '#ff4d4f', '#909399',
+  '#dc4446', '#ffffff', '#fff',
 ]);
 
 const violations = [];
@@ -55,6 +55,7 @@ function checkVue(file, text) {
 
   // 组件示例目录只做样式检查，不要求页面容器
   const isDemoFile = /[\\/]views[\\/]spec[\\/]components[\\/]demos[\\/]/.test(file);
+  const isDesignSpec = /[\\/]views[\\/]spec[\\/]design[\\/]/.test(file);
 
   // UI-01 页面容器
   const templateMatch = text.match(/<template>([\s\S]*?)<\/template>/);
@@ -68,8 +69,14 @@ function checkVue(file, text) {
       .replace(/<!--[\s\S]*?-->/g, '')
       .trimStart();
     if (!body.startsWith('<Page')) {
-      add('UI-01', file, lineOf(text, templateMatch.index ?? 0), '页面必须用 <Page title description> 作为根容器');
+      add('UI-01', file, lineOf(text, templateMatch.index ?? 0), '页面必须用 <Page> 作为根容器');
     }
+  }
+
+  // UI-08 Page 禁止页面级标题/说明
+  const pageTitle = text.match(/<Page[\s\S]*?\b(title|description)\s*=/);
+  if (pageTitle) {
+    add('UI-08', file, lineOf(text, pageTitle.index ?? 0), '<Page> 禁止 title / description，页面名称由菜单和标签页展示');
   }
 
   // UI-02 禁止 <style> 块
@@ -78,8 +85,8 @@ function checkVue(file, text) {
     add('UI-02', file, lineOf(text, styleMatch.index ?? 0), 'views 下禁止写 <style>，统一用 Tailwind 语义类');
   }
 
-  // UI-03 硬编码色值
-  for (const m of text.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
+  // UI-03 硬编码色值（设计规范页允许展示真实色号）
+  if (!isDesignSpec) for (const m of text.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
     const color = m[0].toLowerCase();
     if (ALLOWED_COLORS.has(color)) continue;
     add('UI-03', file, lineOf(text, m.index ?? 0), `硬编码色值 ${m[0]}（只允许图表色板 / 地图轨迹配色）`);
@@ -148,5 +155,5 @@ console.error(`✗ 发现 ${violations.length} 处规范问题：\n`);
 for (const v of violations) {
   console.error(`  [${v.rule}] ${v.file}:${v.line}\n        ${v.message}`);
 }
-console.error('\n规则说明：../rules/UI-wlhu.md');
+console.error('\n规则说明：rules/README.md');
 process.exit(1);

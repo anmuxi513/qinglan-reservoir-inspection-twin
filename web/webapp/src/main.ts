@@ -20,7 +20,7 @@ async function initApplication() {
   });
 
   // 强制平台品牌名，避免浏览器旧缓存覆盖环境变量中的标题
-  await updatePreferences({ app: { name: '智能巡检平台' } });
+  await updatePreferences({ app: { name: import.meta.env.VITE_APP_TITLE } });
 
   // 启动应用并挂载
   // vue应用主要逻辑及视图

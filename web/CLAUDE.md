@@ -1,13 +1,12 @@
 # CLAUDE.md
 
-本项目前端唯一规范入口：
+项目根目录的 AI 入口是 [AGENTS.md](AGENTS.md)。
 
-```text
-C:\Users\cc\Desktop\CC\水利智能巡检\web\rules\UI-wlhu.md
-```
+读取顺序：
 
-每次新对话 / 新任务开始，必须先完整读取该文件，再开始任何前端操作。
+    1. rules/README.md
+    2. 对应组件技能
 
-- 文件内容可以被替换，但入口路径固定。
-- 不允许凭历史记忆、摘要或旧对话内容跳过读取。
-- 如果无法读取，先说明并停止。
+默认使用 WLHU 组件：
+
+    webapp/src/components/wlhu

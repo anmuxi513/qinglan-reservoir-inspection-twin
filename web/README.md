@@ -1,13 +1,17 @@
-# 智能巡检平台前端
+# UI设计规范前端
 
 当前版本：V1.1.0
 
-前端基于 Vben Admin（Vue 3 + Vite + Element Plus + Tailwind），业务位于 `webapp/src/business`，替换业务只需要改这个目录。
+该仓库是纯前端 UI 规范底座，根目录即前端工程。
+
+项目开发规范：rules/README.md
 
 ## 启动
 
+首次启动先复制环境变量：
+
 ```powershell
-cd web
+Copy-Item webapp\.env.example webapp\.env
 pnpm install
 pnpm dev
 ```
@@ -37,20 +41,25 @@ http://localhost:5777
 ## 目录
 
 ```text
-webapp/src/
-├─ business/                可替换业务（页面、路由、接口、3D）
-├─ layouts/                 底座布局
-├─ router/                  底座路由装载
-├─ store/                   底座登录与用户状态
-├─ api/core/                底座接口
-└─ views/_core/             登录、404、个人中心
+packages/                  UI 底座共享包
+internal/                  构建配置
+rules/                     项目开发规范
+skill/                     组件技能
+webapp/src/components/wlhu WLHU 组件库
+webapp/src/layouts         应用壳
+webapp/src/router          路由
+webapp/src/store           登录状态
+webapp/src/views/spec      UI 规范页面
+webapp/public              静态资源
+node_modules               唯一依赖目录
 ```
 
 ## 规范
 
-本目录的 AI 入口是 [`AGENTS.md`](AGENTS.md)。
+AI 入口是 [`AGENTS.md`](AGENTS.md)。
 
-- 唯一 UI 规范：`rules/UI-wlhu.md`
+- 项目开发规范：`rules/README.md`
+- 组件技能：`skill/`
 
 ## 开发命令
 

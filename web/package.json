@@ -30,7 +30,8 @@
     "test:unit": "vitest run --dom",
     "postinstall": "pnpm -r run --if-present stub",
     "preinstall": "npx only-allow pnpm",
-    "check:ui-rules": "node ./scripts/app.mjs check:ui-rules"
+    "check:ui-rules": "node ./scripts/app.mjs check:ui-rules",
+    "check:boundary": "node ./scripts/check-boundary.mjs"
   },
   "dependencies": {
     "sortablejs": "catalog:",

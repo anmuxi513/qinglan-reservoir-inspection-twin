@@ -22,7 +22,7 @@ export function defectIconDataUri(category, color = '#d5b98c', size = 64) {
 
 export function defectPinForLevel(level) {
   const key = String(level || '').toUpperCase()
-  if (key === 'Ⅳ' || key === 'IV' || key === 'LEVEL_4' || key === '4') return '/icons/defect-high.png'
-  if (key === 'Ⅲ' || key === 'III' || key === 'LEVEL_3' || key === '3') return '/icons/defect-medium.png'
-  return '/icons/defect-low.png'
+  if (key === 'Ⅳ' || key === 'IV' || key === 'LEVEL_4' || key === '4') return '/business/icons/defect-high.png'
+  if (key === 'Ⅲ' || key === 'III' || key === 'LEVEL_3' || key === '3') return '/business/icons/defect-medium.png'
+  return '/business/icons/defect-low.png'
 }

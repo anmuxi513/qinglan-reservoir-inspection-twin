@@ -201,7 +201,7 @@ onMounted(async () => {
     },
   })
   pano.value.mount(hotspots.value, {
-    panoramaUrl: '/panorama/shudu-lake-360.jpg',
+    panoramaUrl: '/business/panorama/shudu-lake-360.jpg',
   })
   pano.value.setStereo(false)
   pano.value.autoRotate = !isEmbedded

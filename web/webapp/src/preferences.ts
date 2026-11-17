@@ -1,6 +1,5 @@
 import { defineOverridesPreferences } from '@vben/preferences';
 
-import { businessConfig } from '#/business/config';
 
 /**
  * @description 项目配置文件
@@ -13,7 +12,7 @@ export const overridesPreferences = defineOverridesPreferences({
   // overrides
   app: {
     defaultAvatar: `${base}avatar.svg`,
-    defaultHomePath: businessConfig.defaultHomePath,
+    defaultHomePath: import.meta.env.VITE_DEFAULT_HOME || '/design',
     name: import.meta.env.VITE_APP_TITLE,
   },
   copyright: {

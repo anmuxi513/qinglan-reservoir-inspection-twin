@@ -48,3 +48,6 @@ docs/_tmp/
 
 # 本地第三方技能仓库（不随项目入库）
 tools/unslop/
+
+# 本地环境变量
+webapp/.env

@@ -1,45 +1,47 @@
-# AGENTS.md · Web 前端强制入口
+# AGENTS.md
 
-## 每次新对话 / 新任务必须执行
+## 读取顺序
 
-在修改任何前端代码前，必须先完整读取：
+每次新对话 / 新任务开始，先完整读取：
 
-```text
-rules/UI-wlhu.md
-```
+    1. rules/README.md
+    2. 对应组件技能
 
-即：
+技能清单：
 
-```text
-C:\Users\cc\Desktop\CC\水利智能巡检\web\rules\UI-wlhu.md
-```
+| 场景 | 来源页面 | 技能 |
+|---|---|---|
+| 页面布局 | /layout | skill/page-layout/SKILL.md |
+| 组件规范 | /components | skill/component-gallery/SKILL.md |
+| 图标规范 | /icons | skill/icon-system/SKILL.md |
+| 图表规范 | /charts | skill/chart-system/SKILL.md |
+| 筛选区 | /wlhu/filter | skill/wlhu-filter-card/SKILL.md |
+| 统计卡片 | /wlhu/stats | skill/wlhu-stat-cards/SKILL.md |
+| 表格分页 | /wlhu/table | skill/wlhu-table-card/SKILL.md |
 
-要求：
+## 硬性要求
 
-1. 必须实际读取文件全文，不能只凭历史记忆、摘要或旧对话内容。
-2. `rules/UI-wlhu.md` 是本项目唯一 UI 规范。
-3. 该文件以后允许替换内容，但入口路径固定不变；每次都必须读取最新版本。
-4. 规范内容与历史实现冲突时，以当前 `rules/UI-wlhu.md` 为准。
-5. 文件不存在或读取失败时，停止开发并说明。
-6. 完成前必须执行：
+- UI 规范统一在 rules/README.md，页面 UI 必须遵循该规范。
+- UI 底座与业务代码必须遵守 rules/README.md 的强制边界。
+- 业务代码只能放 webapp/src/business 和 webapp/public/business。
+- UI 底座不得引用业务，业务不得引用 UI 规范页面。
+- 页面使用 Page 根容器，不传 title / description。
+- 页面固定结构：筛选 → 统计 → 表格 + 分页。
+- 筛选、统计、表格分页默认使用 WLHU 组件。
+- 不复制组件内部结构重写。
+- 所有页面使用统一 Token、亮色 / 暗色 / 主题色。
+- 菜单每级必须有图标。
+- 不改 packages、internal 底层。
+- 修改后执行：
 
-```powershell
-cd web
-pnpm check:ui-rules
-pnpm build
-```
+    pnpm check:ui-rules
+    pnpm check:boundary
+    pnpm build
 
-## 架构边界
+## 组件位置
 
-```text
-web/packages                  UI 底座共享包（不改）
-web/internal                  构建配置（不改）
-web/webapp/src/layouts        应用壳（不改）
-web/webapp/src/router         路由装载（不改）
-web/webapp/src/store          登录状态（不改）
-web/webapp/src/business       ★ 业务层，替换业务只改这里
-web/webapp/public             业务静态资源
-web/node_modules              唯一依赖目录
-```
+    webapp/src/components/wlhu
 
-应用槽位配置：`web/app.config.json`。
+## 项目规则
+
+    rules/README.md
