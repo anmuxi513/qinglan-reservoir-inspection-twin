@@ -5,7 +5,7 @@
       <div class="cz-brand">
         <span class="cz-dot"></span>
         <span class="cz-title">实景三维</span>
-        <span class="cz-sub">示范水库 · 3D Tiles · 病害点位联动</span>
+        <span class="cz-sub">水库实景模型 · 病害点位联动</span>
       </div>
       <div class="cz-hud">
         <span class="hud-item"><i>瓦片</i><b>{{ tilesetState }}</b></span>
@@ -120,7 +120,7 @@ const ORIGIN = { lon: 118.64127, lat: 30.21386, elev: 0 }
 const TILESET_URL = String(import.meta.env.VITE_TILESET_URL || '').trim()
 const WATER_TILESET_URL = String(import.meta.env.VITE_WATER_TILESET_URL || '').trim()
 const TILESET_NATIVE = String(import.meta.env.VITE_TILESET_NATIVE || '').toLowerCase() === 'true'
-const MODEL_GLB_URL = String(import.meta.env.VITE_MODEL_GLB_URL || '').trim()
+const MODEL_GLB_URL = String(import.meta.env.VITE_MODEL_GLB_URL || '/business/models/weikeng-textured.glb').trim()
 const MODEL_ORIGIN = {
   lon: Number(import.meta.env.VITE_MODEL_LON || 115.3410251909773),
   lat: Number(import.meta.env.VITE_MODEL_LAT || 28.057974781203473),
@@ -476,17 +476,7 @@ const DEMO_DEFECTS = [
 async function loadDefects() {
   try {
     const list = await fetchDefectsGeo()
-    if (MODEL_GLB_URL) {
-      // 当前实景模型为尾坑水库：只显示模型附近病害，避免把青岚演示点带到尾坑场景
-      const nearby = (Array.isArray(list) ? list : []).filter((d) => (
-        typeof d.lon === 'number' && typeof d.lat === 'number'
-        && Math.abs(d.lon - MODEL_ORIGIN.lon) < 0.02
-        && Math.abs(d.lat - MODEL_ORIGIN.lat) < 0.02
-      ))
-      defects.value = nearby
-      renderDefectEntities()
-      return
-    }
+    // 模型模式下按病害 ENU 坐标叠加到水库模型上
     defects.value = (Array.isArray(list) && list.length) ? list : DEMO_DEFECTS
     renderDefectEntities()
   } catch (e) {
