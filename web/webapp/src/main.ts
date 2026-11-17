@@ -3,6 +3,13 @@ import { unmountGlobalLoading } from '@vben/utils';
 
 import { overridesPreferences } from './preferences';
 
+// 天地图 token 的域名白名单不接受 localhost，开发环境统一使用 127.0.0.1。
+if (import.meta.env.DEV && window.location.hostname === 'localhost') {
+  const next = new URL(window.location.href);
+  next.hostname = '127.0.0.1';
+  window.location.replace(next.toString());
+}
+
 /**
  * 应用初始化完成之后再进行页面加载渲染
  */
